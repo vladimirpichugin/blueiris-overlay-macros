@@ -1,3 +1,4 @@
 requests
 pyinstaller
 auto-py-to-exe
+schedule
