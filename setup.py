@@ -3,9 +3,9 @@ from setuptools import setup
 from auto_py_to_exe import __version__ as version
 
 setup(
-    name='blueiris-overlay-macros-yandex-weather',
+    name='blueiris-overlay-macros',
     version=version,
-    url='https://github.com/vladimirpichugin/blueiris-overlay-macros-yandex-weather',
+    url='https://github.com/vladimirpichugin/blueiris-overlay-macros',
     license='',
     author='Vladimir Pichugin',
     author_email='vladimir@pichug.in',

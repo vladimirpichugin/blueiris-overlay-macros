@@ -1,4 +1,4 @@
-# Blue Iris Overlay Macros (Yandex Weather)
+# Blue Iris Overlay Macros
 #### This project is created to contribute to the community. 
 
 <br>Blue Iris: https://blueirissoftware.com/<br>
@@ -12,4 +12,4 @@ Instructions:
 5. Use Windows Task Scheduler to customize the startup time.
 
 Build command:<br>
-`pyinstaller --noconfirm --onefile --windowed --name "Blue Iris Weather"  "main.py"`
+`pyinstaller --noconfirm --onefile --windowed --name "BlueIris-Overlay-Macros"  "main.py"`
