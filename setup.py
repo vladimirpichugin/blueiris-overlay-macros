@@ -16,9 +16,9 @@ setup(
     packages=['auto_py_to_exe'],
     include_package_data=True,
     install_requires=['requirements'],
-    python_requires='>=3.10',
+    python_requires='>=3.12',
     classifiers=[
-        'Programming Language :: Python :: 3.10',
+        'Programming Language :: Python :: 3.12',
         'Operating System :: Microsoft :: Windows',
         'Operating System :: POSIX :: Linux',
     ],

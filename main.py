@@ -1,15 +1,15 @@
 import os
 import json
 import time
-import traceback
 import requests
 import tkinter as tk
-from tkinter import messagebox, simpledialog
+from tkinter import messagebox
 import threading
 import schedule
 import logging
 
-class WeatherApp:
+
+class MacrosApp:
     DEFAULT_SETTINGS = {
         "weather_file": os.path.join(os.getenv('LOCALAPPDATA'), "blueiris-overlay-macros", "weather.txt"),
         "config_file": os.path.join(os.getenv('LOCALAPPDATA'), "blueiris-overlay-macros", "config.json"),
@@ -160,7 +160,8 @@ class WeatherApp:
         update_interval_minutes = self.config.get("update_interval", 5)
 
         schedule.every(12).hours.do(self.run_threaded, name='ConfigUpdate', func=self.load_config_from_server).run()
-        schedule.every(update_interval_minutes).minutes.do(self.run_threaded, name='WeatherUpdate', func=self.update_weather).run()
+        schedule.every(update_interval_minutes).minutes.do(self.run_threaded, name='WeatherUpdate',
+                                                           func=self.update_weather).run()
 
         while True:
             try:
@@ -207,7 +208,8 @@ class WeatherAppUI:
         self.label = tk.Label(self.root, text="", font=("Helvetica", 16))
         self.label.pack(pady=20)
 
-        self.version_label = tk.Label(self.root, text=f"Config Version: {self.app.config.get('version', 'N/A')}", font=("Helvetica", 10))
+        self.version_label = tk.Label(self.root, text=f"Config Version: {self.app.config.get('version', 'N/A')}",
+                                      font=("Helvetica", 10))
         self.version_label.pack(pady=30)
 
         self.update_button = tk.Button(self.root, text="Update Weather", command=self.update_weather_ui_manual)
@@ -299,19 +301,19 @@ class WeatherAppUI:
 
 
 if __name__ == "__main__":
-    weather_app = WeatherApp()
-    weather_thread = threading.Thread(target=weather_app.run, daemon=True)
-    weather_thread.start()
+    app = MacrosApp()
+    app_thread = threading.Thread(target=app.run, daemon=True)
+    app_thread.start()
 
     time.sleep(1)
 
-    weather_app_ui = WeatherAppUI(weather_app)
-    weather_app_ui.run()
+    app_ui = WeatherAppUI(app)
+    app_ui.run()
 
     # Ensure the main thread waits for the updates_thread to complete before exiting
     while True:
         try:
-            if not weather_app_ui.root.winfo_exists():
+            if not app_ui.root.winfo_exists():
                 break
         except:
             break
