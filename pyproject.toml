@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blueiris-overlay-macros"
+version = "1.0.0"
+description = "BlueIris overlay macros (weather text) with optional remote config"
+readme = "README.MD"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31.0",
+  "schedule>=1.2.2",
+  "pywebview>=5.0",
+]
+
+[tool.setuptools]
+include-package-data = true
+py-modules = [
+  "app",
+  "paths",
+  "logging_setup",
+  "jsonio",
+  "models",
+  "http",
+  "remote_config",
+  "weather_service",
+  "scheduler_service",
+  "ui_webview",
+]
+
+[tool.setuptools.data-files]
+"resources" = ["resources/index.html", "resources/app.css", "resources/app.js"]
+
+[project.scripts]
+blueiris-overlay-macros = "app:main"

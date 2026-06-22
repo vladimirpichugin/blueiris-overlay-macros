@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>BlueIris Overlay Macros</title>
+  <link rel="stylesheet" href="app.css"/>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">BI</div>
+        <div>
+          <div class="title">BlueIris Overlay Macros</div>
+          <div class="subtitle">Погода → weather.txt для оверлея</div>
+        </div>
+      </div>
+
+      <div class="status">
+        <div class="pill" id="pillRemote">Remote: —</div>
+        <div class="pill" id="pillVersion">Version: —</div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="cardHead">
+          <div class="h">Текущий текст</div>
+          <div class="muted" id="pathWeather">—</div>
+        </div>
+        <div class="weatherBox" id="weatherText">—</div>
+
+        <div class="row">
+          <button class="btn primary" id="btnUpdateWeather">Обновить погоду</button>
+          <button class="btn" id="btnOpenWeather">Открыть weather.txt</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="cardHead">
+          <div class="h">Конфигурация</div>
+          <div class="muted" id="pathConfig">—</div>
+        </div>
+
+        <pre class="code" id="configPreview">{}</pre>
+
+        <div class="row">
+          <button class="btn primary" id="btnUpdateConfig">Обновить конфиг</button>
+          <button class="btn" id="btnOpenConfig">Открыть config.json</button>
+          <button class="btn" id="btnOpenLogs">Открыть логи</button>
+        </div>
+      </section>
+
+      <section class="card full">
+        <div class="cardHead">
+          <div class="h">Сообщения</div>
+          <div class="muted">Ошибки и статус работы</div>
+        </div>
+        <div class="alert" id="alertBox" style="display:none"></div>
+      </section>
+    </main>
+
+    <!-- First-run modal -->
+    <div class="modal" id="modal" style="display:none">
+      <div class="modalCard">
+        <div class="modalHead">
+          <div class="h">Первый запуск</div>
+          <div class="muted">Remote config опционален. Можно пропустить и указать OpenWeatherMap API key вручную.</div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="remote">Remote config</button>
+          <button class="tab" data-tab="skip">Skip (локально)</button>
+        </div>
+
+        <div class="tabPane" id="tabRemote">
+          <label class="lbl">API URL</label>
+          <input class="inp" id="remoteUrl" placeholder="https://example.com/config"/>
+
+          <label class="lbl">Auth header (значение для заголовка Auth)</label>
+          <input class="inp" id="remoteAuth" placeholder="token"/>
+
+          <div class="row end">
+            <button class="btn primary" id="btnSaveRemote">Сохранить и подтянуть конфиг</button>
+          </div>
+        </div>
+
+        <div class="tabPane" id="tabSkip" style="display:none">
+          <label class="lbl">OpenWeatherMap API key</label>
+          <input class="inp" id="owmKey" placeholder="ваш api_key"/>
+
+          <div class="row">
+            <div style="flex:1">
+              <label class="lbl">Latitude</label>
+              <input class="inp" id="owmLat" placeholder="например 52.3676"/>
+            </div>
+            <div style="flex:1">
+              <label class="lbl">Longitude</label>
+              <input class="inp" id="owmLon" placeholder="например 4.9041"/>
+            </div>
+            <div style="flex:1">
+              <label class="lbl">Интервал (мин)</label>
+              <input class="inp" id="owmInterval" placeholder="5" value="5"/>
+            </div>
+          </div>
+
+          <div class="row end">
+            <button class="btn primary" id="btnSaveSkip">Сохранить (локально) и запустить</button>
+          </div>
+        </div>
+
+        <div class="muted small">
+          После сохранения можно вручную править <b>config.json</b>. Remote обновление включится только если задан settings.json.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

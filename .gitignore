@@ -1,3 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.spec
+
+build/
+dist/
+
+logs/
 config.json
 settings.json
-*.spec
+weather.txt
+
+.idea/
