@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.spec
+*.egg-info/
 
 build/
 dist/
@@ -12,3 +13,18 @@ settings.json
 weather.txt
 
 .idea/
+.qa/
+.pytest_cache/
+.ruff_cache/
+*.log
+*.log.[0-9]*
+.config.json.*.tmp
+.settings.json.*.tmp
+.weather.txt.*.tmp
+.env
+.env.*
+!.env.example
+/*.local.md
+/task.md
+/task-*.md
+/development-notes.md

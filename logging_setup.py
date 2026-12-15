@@ -19,6 +19,8 @@ def setup_logging(logs_dir: Path) -> None:
     sh = logging.StreamHandler()
     sh.setFormatter(fmt)
 
-    logger.handlers.clear()
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+        handler.close()
     logger.addHandler(fh)
     logger.addHandler(sh)

@@ -18,19 +18,21 @@ dependencies = [
 include-package-data = true
 py-modules = [
   "app",
+  "app_controller",
   "paths",
   "logging_setup",
   "jsonio",
   "models",
-  "http",
+  "net_http",
   "remote_config",
   "weather_service",
   "scheduler_service",
   "ui_webview",
 ]
+packages = ["resources"]
 
-[tool.setuptools.data-files]
-"resources" = ["resources/index.html", "resources/app.css", "resources/app.js"]
+[tool.setuptools.package-data]
+resources = ["*.html", "*.css", "*.js"]
 
 [project.scripts]
 blueiris-overlay-macros = "app:main"

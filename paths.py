@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import os
 import sys
-from dataclasses import dataclass
+import sysconfig
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping
+
+from models import extract_weather_file
 
 
 def _app_dir() -> Path:
@@ -15,10 +19,30 @@ def _app_dir() -> Path:
 
 def _bundle_dir() -> Path:
     bundled_dir = getattr(sys, "_MEIPASS", None)
-    if bundled_dir:
+    if isinstance(bundled_dir, (str, os.PathLike)) and bundled_dir:
         return Path(bundled_dir).resolve()
 
     return _app_dir()
+
+
+def _base_dir(app_dir: Path) -> Path:
+    # A wheel lives in site-packages, which is not a writable data directory.
+    if getattr(sys, "frozen", False):
+        return app_dir
+    installed_dirs = {
+        Path(path).resolve()
+        for key in ("purelib", "platlib")
+        if (path := sysconfig.get_path(key))
+    }
+    if app_dir not in installed_dirs:
+        return app_dir
+    if sys.platform == "win32":
+        data_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    elif sys.platform == "darwin":
+        data_dir = Path.home() / "Library" / "Application Support"
+    else:
+        data_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return data_dir.expanduser().resolve() / "BlueIrisOverlayMacros"
 
 
 def _resolve_user_path(value: Any, base_dir: Path) -> Path | None:
@@ -38,26 +62,7 @@ def _resolve_user_path(value: Any, base_dir: Path) -> Path | None:
 
 
 def _extract_weather_file(settings: Mapping[str, Any], base_dir: Path) -> Path | None:
-    candidates: list[Any] = [
-        settings.get("weather_file"),
-        settings.get("weather_txt"),
-        settings.get("output_weather_file"),
-    ]
-
-    paths = settings.get("paths")
-    if isinstance(paths, Mapping):
-        candidates.append(paths.get("weather_file"))
-
-    output = settings.get("output")
-    if isinstance(output, Mapping):
-        candidates.append(output.get("weather_file"))
-
-    for candidate in candidates:
-        resolved = _resolve_user_path(candidate, base_dir)
-        if resolved:
-            return resolved
-
-    return None
+    return _resolve_user_path(extract_weather_file(settings), base_dir)
 
 
 @dataclass(frozen=True)
@@ -75,7 +80,7 @@ class AppPaths:
     def default() -> "AppPaths":
         app_dir = _app_dir()
         bundle_dir = _bundle_dir()
-        base_dir = app_dir
+        base_dir = _base_dir(app_dir)
 
         return AppPaths(
             app_dir=app_dir,
@@ -94,16 +99,7 @@ class AppPaths:
 
         weather_file = _extract_weather_file(settings, self.base_dir) or self.weather_file
 
-        return AppPaths(
-            app_dir=self.app_dir,
-            bundle_dir=self.bundle_dir,
-            base_dir=self.base_dir,
-            config_file=self.config_file,
-            settings_file=self.settings_file,
-            weather_file=weather_file,
-            logs_dir=self.logs_dir,
-            resources_dir=self.resources_dir,
-        )
+        return replace(self, weather_file=weather_file)
 
     def ensure(self) -> None:
         self.base_dir.mkdir(parents=True, exist_ok=True)

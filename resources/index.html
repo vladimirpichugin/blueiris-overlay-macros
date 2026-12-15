@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -7,117 +7,121 @@
   <link rel="stylesheet" href="app.css"/>
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="appContent">
     <header class="topbar">
       <div class="brand">
-        <div class="logo">BI</div>
+        <div class="logo" aria-hidden="true">BI</div>
         <div>
-          <div class="title">BlueIris Overlay Macros</div>
-          <div class="subtitle">Погода → weather.txt для оверлея</div>
+          <h1 class="title">BlueIris Overlay Macros</h1>
+          <div class="subtitle">Live weather for your camera overlay</div>
         </div>
       </div>
-
-      <div class="status">
-        <div class="pill" id="pillRemote">Remote: —</div>
-        <div class="pill" id="pillVersion">Version: —</div>
-      </div>
+      <button class="btn" id="btnSettings" type="button" data-api disabled>Settings</button>
     </header>
 
     <main class="grid">
-      <section class="card">
+      <section class="card weatherCard" aria-labelledby="weatherTitle">
         <div class="cardHead">
-          <div class="h">Текущий текст</div>
-          <div class="muted" id="pathWeather">—</div>
+          <h2 class="h" id="weatherTitle">Your weather overlay</h2>
+          <span class="muted" id="sourceSummary">Connect a weather source to get started</span>
         </div>
-        <div class="weatherBox" id="weatherText">—</div>
-
+        <p class="muted previewHint">This is the text shown on your cameras.</p>
+        <div class="weatherBox" id="weatherText">Your weather will appear here</div>
+        <div class="weatherMeta">
+          <span class="muted" id="lastUpdated">Waiting for the first update</span>
+          <span class="muted" id="updateSchedule"></span>
+        </div>
         <div class="row">
-          <button class="btn primary" id="btnUpdateWeather">Обновить погоду</button>
-          <button class="btn" id="btnOpenWeather">Открыть weather.txt</button>
+          <button class="btn primary" id="btnUpdateWeather" type="button" data-api disabled>Refresh weather</button>
+          <button class="btn" id="btnOpenWeather" type="button" data-api disabled>Open overlay file</button>
         </div>
-      </section>
-
-      <section class="card">
-        <div class="cardHead">
-          <div class="h">Конфигурация</div>
-          <div class="muted" id="pathConfig">—</div>
+        <div class="statusArea">
+          <div class="muted" id="operationStatus" role="status" aria-live="polite">Starting up…</div>
+          <div class="alert" id="alertBox" role="alert" hidden></div>
         </div>
-
-        <pre class="code" id="configPreview">{}</pre>
-
-        <div class="row">
-          <button class="btn primary" id="btnUpdateConfig">Обновить конфиг</button>
-          <button class="btn" id="btnOpenConfig">Открыть config.json</button>
-          <button class="btn" id="btnOpenLogs">Открыть логи</button>
-        </div>
-      </section>
-
-      <section class="card full">
-        <div class="cardHead">
-          <div class="h">Сообщения</div>
-          <div class="muted">Ошибки и статус работы</div>
-        </div>
-        <div class="alert" id="alertBox" style="display:none"></div>
       </section>
     </main>
-
-    <!-- First-run modal -->
-    <div class="modal" id="modal" style="display:none">
-      <div class="modalCard">
-        <div class="modalHead">
-          <div class="h">Первый запуск</div>
-          <div class="muted">Remote config опционален. Можно пропустить и указать OpenWeatherMap API key вручную.</div>
-        </div>
-
-        <div class="tabs">
-          <button class="tab active" data-tab="remote">Remote config</button>
-          <button class="tab" data-tab="skip">Skip (локально)</button>
-        </div>
-
-        <div class="tabPane" id="tabRemote">
-          <label class="lbl">API URL</label>
-          <input class="inp" id="remoteUrl" placeholder="https://example.com/config"/>
-
-          <label class="lbl">Auth header (значение для заголовка Auth)</label>
-          <input class="inp" id="remoteAuth" placeholder="token"/>
-
-          <div class="row end">
-            <button class="btn primary" id="btnSaveRemote">Сохранить и подтянуть конфиг</button>
-          </div>
-        </div>
-
-        <div class="tabPane" id="tabSkip" style="display:none">
-          <label class="lbl">OpenWeatherMap API key</label>
-          <input class="inp" id="owmKey" placeholder="ваш api_key"/>
-
-          <div class="row">
-            <div style="flex:1">
-              <label class="lbl">Latitude</label>
-              <input class="inp" id="owmLat" placeholder="например 52.3676"/>
-            </div>
-            <div style="flex:1">
-              <label class="lbl">Longitude</label>
-              <input class="inp" id="owmLon" placeholder="например 4.9041"/>
-            </div>
-            <div style="flex:1">
-              <label class="lbl">Интервал (мин)</label>
-              <input class="inp" id="owmInterval" placeholder="5" value="5"/>
-            </div>
-          </div>
-
-          <div class="row end">
-            <button class="btn primary" id="btnSaveSkip">Сохранить (локально) и запустить</button>
-          </div>
-        </div>
-
-        <div class="muted small">
-          После сохранения можно вручную править <b>config.json</b>. Remote обновление включится только если задан settings.json.
-        </div>
-      </div>
-    </div>
-
   </div>
 
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsDescription" tabindex="-1" hidden>
+    <div class="modalCard">
+      <div class="modalHead">
+        <h2 class="h" id="settingsTitle">Settings</h2>
+        <button class="btn" id="btnCloseSettings" type="button" aria-label="Close settings">Close</button>
+      </div>
+      <p class="muted" id="settingsDescription">Choose where your weather comes from. You can change this anytime.</p>
+
+      <div class="tabs" role="tablist" aria-label="Weather setup">
+        <button class="tab active" id="localTab" type="button" data-tab="skip" role="tab" aria-selected="true" aria-controls="tabSkip">OpenWeatherMap</button>
+        <button class="tab" id="remoteTab" type="button" data-tab="remote" role="tab" aria-selected="false" aria-controls="tabRemote" tabindex="-1">Managed setup</button>
+      </div>
+
+      <div class="tabPane" id="tabSkip" role="tabpanel" aria-labelledby="localTab">
+        <form id="localForm" novalidate>
+          <p class="muted helpText">Use your OpenWeatherMap API key and the coordinates of your camera location.</p>
+          <label class="lbl" for="owmKey">API key</label>
+          <input class="inp" id="owmKey" type="password" placeholder="Your OpenWeatherMap API key" autocomplete="off" spellcheck="false" required/>
+          <div class="row fields">
+            <div>
+              <label class="lbl" for="owmLat">Latitude</label>
+              <input class="inp" id="owmLat" inputmode="decimal" placeholder="e.g. 52.3676" aria-describedby="locationHint" required/>
+            </div>
+            <div>
+              <label class="lbl" for="owmLon">Longitude</label>
+              <input class="inp" id="owmLon" inputmode="decimal" placeholder="e.g. 4.9041" aria-describedby="locationHint" required/>
+            </div>
+          </div>
+          <p class="muted small" id="locationHint">You can find these coordinates by selecting your location on a map.</p>
+          <label class="lbl" for="owmInterval">Refresh every (minutes)</label>
+          <input class="inp intervalInput" id="owmInterval" type="number" min="1" step="1" value="5" required/>
+          <p class="muted small" id="localSwitchHint" hidden>Saving here switches this app from managed setup to your own weather settings.</p>
+          <div class="row end">
+            <button class="btn primary" id="btnSaveSkip" type="submit" data-api disabled>Save and get weather</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="tabPane" id="tabRemote" role="tabpanel" aria-labelledby="remoteTab" hidden>
+        <form id="remoteForm" novalidate>
+          <p class="muted helpText">Use this if your administrator gave you a server address and access token. The server provides your weather settings.</p>
+          <label class="lbl" for="remoteUrl">Server address</label>
+          <input class="inp" id="remoteUrl" type="url" placeholder="https://example.com/config" autocomplete="off" spellcheck="false" required/>
+          <label class="lbl" for="remoteAuth">Access token</label>
+          <input class="inp" id="remoteAuth" type="password" placeholder="Token from your administrator" autocomplete="off" spellcheck="false" required/>
+          <div class="row end">
+            <button class="btn primary" id="btnSaveRemote" type="submit" data-api disabled>Connect and save</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="muted small" id="modalProgress" role="status" aria-live="polite"></div>
+      <div class="alert" id="modalAlert" role="alert" hidden></div>
+
+      <details class="advanced" id="advancedSettings">
+        <summary id="advancedSummary">Advanced</summary>
+        <div class="advancedContent">
+          <p class="muted helpText">File locations and configuration details for custom setups and troubleshooting.</p>
+          <h3 class="detailTitle">Overlay file location</h3>
+          <p class="muted filePath" id="pathWeather">—</p>
+          <p class="muted small">Use this file for your text overlay in Blue Iris.</p>
+          <div class="detailHead">
+            <h3 class="detailTitle">Configuration</h3>
+            <span class="muted" id="configVersion">Version: —</span>
+          </div>
+          <pre class="code" id="configPreview" tabindex="0" aria-label="Current configuration, with secret values hidden">{}</pre>
+          <div class="row">
+            <button class="btn" id="btnUpdateConfig" type="button" data-api disabled>Sync managed settings</button>
+            <button class="btn" id="btnOpenConfig" type="button" data-api disabled>Open configuration</button>
+            <button class="btn" id="btnOpenLogs" type="button" data-api disabled>Open logs</button>
+          </div>
+          <div class="settingsFooter">
+            <p class="muted">To customize file locations, edit the settings file and restart the app.</p>
+            <button class="btn" id="btnOpenSettings" type="button" data-api disabled>Open settings file</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>
