@@ -239,7 +239,7 @@ test("settings remain editable during polling and can be reopened after first ru
   const app = harness({ get_state: async () => state({ first_run: true }) });
   await flush();
   assert.equal(app.el("modal").hidden, false);
-  assert.equal(app.el("settingsTitle").textContent, "Let's set up your overlay");
+  assert.equal(app.el("settingsTitle").textContent, "Set up your overlay");
   assert.equal(app.el("tabSkip").hidden, false, "First run should start with OpenWeatherMap");
   assert.equal(app.el("advancedSettings").open, false);
   app.el("owmLat").value = "42,5";
@@ -350,4 +350,79 @@ test("closing the window cancels an action waiting for an older read", async () 
   await flush();
   assert.equal(updates, 0);
   assert.equal(app.timers.size, 0);
+});
+
+test("About uses app metadata, copies the contact and dispatches fixed targets", async () => {
+  const calls = [];
+  const info = {
+    version: "1.1.0", author: "Vladimir Pichugin", email: "vladimir@pichug.in",
+    repository: "https://github.com/vladimirpichugin/blueiris-overlay-macros",
+  };
+  const get_state = async () => state({app: info, config_version: "local"});
+  const app = harness({ get_state, open: async (target) => { calls.push(target); return get_state(); } });
+  app.window.navigator = { clipboard: { writeText: async (text) => calls.push(text) } };
+  await flush();
+  assert.equal(app.el("appVersion").textContent, "Version " + info.version);
+  assert.ok(app.el("aboutAuthor").textContent.includes(info.author));
+  app.el("btnAbout").fire("click");
+  assert.equal(app.el("aboutPanel").hidden, false);
+  for (const id of ["btnCopyEmail", "btnEmail", "btnRepository"]) {
+    app.el(id).fire("click");
+    await flush();
+  }
+  assert.deepEqual(calls, [info.email, "email", "repository"]);
+  app.document.fire("keydown", {key: "Escape"});
+  assert.equal(app.el("aboutPanel").hidden, true);
+  assert.equal(app.document.activeElement, app.el("btnAbout"));
+});
+
+test("frontend sends a type and location without rejected values or field content", async () => {
+  const reports = [];
+  const app = harness({
+    get_state: async () => state(),
+    report_error: async (...args) => reports.push(args),
+  });
+  await flush();
+  app.window.fire("error", { error: new TypeError("secret"), lineno: 23, colno: 17 });
+  app.window.fire("unhandledrejection", { reason: "secret" });
+  assert.deepEqual(reports, [["TypeError", 23, 17], ["Promise", 0, 0]]);
+});
+
+test("copy keeps the last full error even when the search hides it", async () => {
+  const full = "Disk write failed\nTraceback (most recent call last):\nPermissionError";
+  const copied = [];
+  const opened = [];
+  const app = harness({
+    get_state: async () => state({last_error: "Disk write failed"}),
+    get_log: async () => ({
+      revision: 1, debug: false, last_error: full, path: "logs/app.log",
+      entries: [{level: "ERROR", text: full}, {level: "INFO", text: "Closed"}],
+    }),
+    open: async (target) => { opened.push(target); return state(); },
+  });
+  app.window.navigator = { clipboard: { writeText: async (text) => copied.push(text) } };
+  const log = app.el("logEntries");
+  log.children = [];
+  log.append = (row) => log.children.push(row);
+  app.document.createElement = () => ({});
+  await flush();
+  assert.equal(app.el("btnErrorLog").hidden, false);
+  app.el("btnErrorLog").fire("click");
+  await flush();
+  assert.equal(app.el("diagnostics").hidden, false);
+  assert.deepEqual(log.children.map(row => row.textContent), [full, "Closed"]);
+  app.el("logSearch").value = "unrelated search";
+  app.el("logSearch").fire("input");
+  assert.equal(log.textContent, "No matching entries.");
+  app.el("btnCopyError").fire("click");
+  await flush();
+  assert.deepEqual(copied, [full]);
+  for (const id of ["btnLogFile", "btnLogFolder"]) {
+    app.el(id).fire("click");
+    await flush();
+  }
+  assert.deepEqual(opened, ["log", "logs"]);
+  app.el("btnOverview").fire("click");
+  assert.equal(app.el("diagnostics").hidden, true);
+  assert.equal(app.timers.size, 1, "The log must stop polling on the overview page");
 });

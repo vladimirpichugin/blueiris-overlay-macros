@@ -30,5 +30,5 @@ class RemoteConfigClient:
         if err:
             raise RuntimeError(f"Remote settings are incomplete: {err}")
 
-        log.info("Remote settings fetched, version=%s", cfg.version)
+        log.info("Remote settings fetched")
         return cfg

@@ -24,8 +24,8 @@
 
   function maskedConfig(config) {
     return JSON.stringify(config || {}, (key, value) => {
-      if (/^(api_key|auth_header|password|token|secret)$/i.test(key) && value) {
-        return "••••••••";
+      if (/^(api_key|api_url|auth_header|password|token|secret)$/i.test(key) && value) {
+        return "[hidden]";
       }
       return value;
     }, 2);
@@ -37,12 +37,13 @@
       el(id).textContent = message;
       el(id).hidden = !message;
     }
+    el("btnErrorLog").hidden = !message || el("overview").hidden;
     el("operationStatus").textContent = ui.busy
       ? ui.progress
       : !ui.ready
         ? "Starting up…"
         : message
-          ? "Something needs your attention."
+          ? ""
           : !ui.snapshot
             ? "Loading your settings…"
             : ui.snapshot.first_run
@@ -51,7 +52,7 @@
               ? "Getting the latest weather…"
               : ui.snapshot?.config_updating
                 ? "Syncing managed settings…"
-                : "Automatic updates are on.";
+                : "";
     el("modalProgress").textContent = ui.busy ? ui.progress : "";
   }
 
@@ -92,7 +93,7 @@
     ui.returnFocus = document.activeElement;
     ui.settingsOpen = true;
     ui.firstRunPrompted = true;
-    el("settingsTitle").textContent = state.first_run ? "Let's set up your overlay" : "Settings";
+    el("settingsTitle").textContent = state.first_run ? "Set up your overlay" : "Settings";
     el("remoteUrl").value = state.remote?.url || "";
     el("remoteAuth").value = state.remote?.auth_header || "";
     el("owmKey").value = config.providers?.openweathermap?.api_key || "";
@@ -123,21 +124,28 @@
       throw new Error("We couldn't load the app's status. Please try restarting it.");
     }
     ui.snapshot = state;
+    if (state.app) {
+      el("appVersion").textContent = el("aboutVersion").textContent = "Version " + state.app.version;
+      el("aboutAuthor").textContent = "Author: " + state.app.author;
+      el("btnEmail").textContent = "Contact: " + state.app.email;
+      el("btnRepository").textContent = "GitHub: " + state.app.repository.replace("https://github.com/", "");
+    }
+    el("fileName").textContent = state.paths.weather_file?.split(/[\\/]/).pop() || "Not set";
     el("sourceSummary").textContent = state.first_run
-      ? "Connect a weather source to get started"
+      ? "Not configured"
       : state.remote_enabled ? "Managed setup" : "OpenWeatherMap";
     const interval = Number(state.config?.update_interval);
     el("updateSchedule").textContent = !state.first_run && Number.isFinite(interval) && interval > 0
       ? "Every " + interval + (interval === 1 ? " minute" : " minutes")
-      : "";
-    el("configVersion").textContent = "Version: " + (state.config_version || "—");
-    el("weatherText").textContent = state.weather_text || "Your weather will appear here";
-    el("pathWeather").textContent = state.paths.weather_file || "—";
+      : "Not scheduled";
+    el("configVersion").textContent = state.config_version ? "Config " + state.config_version : "";
+    el("weatherText").textContent = state.weather_text || "No overlay yet";
+    el("pathWeather").textContent = state.paths.weather_file || "Not set";
     el("configPreview").textContent = maskedConfig(state.config);
     const updated = state.last_updated ? new Date(state.last_updated) : null;
     el("lastUpdated").textContent = updated && !Number.isNaN(updated.getTime())
-      ? "Last updated " + updated.toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-      : "Waiting for the first update";
+      ? updated.toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      : "No update this session";
     updateControls();
     if (state.first_run && !ui.firstRunPrompted) showSettings();
   }
@@ -166,6 +174,7 @@
         renderState(state);
       } catch (error) {
         if (ui.stopped) return;
+        if (!ui.pollError && !errorMessage(error).includes("Check Diagnostics")) reportIssue("Bridge");
         ui.pollError = errorMessage(error);
         renderMessages();
       }
@@ -194,6 +203,7 @@
       renderState(result);
       succeeded = !ui.snapshot?.last_error && !ui.snapshot?.first_run;
     } catch (error) {
+      if (!errorMessage(error).includes("Check Diagnostics")) reportIssue("Bridge");
       ui.operationError = errorMessage(error);
     } finally {
       ui.busy = false;
@@ -260,6 +270,169 @@
     }
   }
 
+  function reportIssue(kind, line = 0, column = 0) {
+    // Rejected values can contain form input. Only send the failure type and position.
+    const api = window.pywebview?.api;
+    if (api?.report_error) {
+      void api.report_error(kind, line, column).catch(() => {});
+    }
+  }
+
+  window.addEventListener("error", (e) => reportIssue(e.error?.name || "Error", e.lineno, e.colno));
+  window.addEventListener("unhandledrejection", () => reportIssue("Promise"));
+
+  async function copyText(text, feedback) {
+    try {
+      if (window.navigator?.clipboard?.writeText) {
+        await window.navigator.clipboard.writeText(text);
+      } else {
+        const previous = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        el(feedback).parentElement.append(field);
+        try {
+          field.select();
+          if (!document.execCommand("copy")) throw new Error();
+        } finally {
+          field.remove();
+          previous?.focus();
+        }
+      }
+      el(feedback).textContent = "Copied to clipboard.";
+    } catch {
+      el(feedback).textContent = "Copy failed. Select the text and press Ctrl+C.";
+    }
+  }
+
+  function showAbout(visible) {
+    el("btnAbout").setAttribute("aria-expanded", String(visible));
+    el("aboutPanel").hidden = !visible;
+    el("aboutFeedback").textContent = "";
+  }
+
+  el("btnAbout").addEventListener("click", () => showAbout(el("aboutPanel").hidden));
+  document.addEventListener("click", (event) => {
+    if (!el("aboutPanel").hidden && !el("about").contains(event.target)) showAbout(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!el("aboutPanel").hidden && event.key === "Escape") {
+      showAbout(false);
+      el("btnAbout").focus();
+    }
+  });
+  el("about").addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !el("about").contains(event.relatedTarget)) showAbout(false);
+  });
+  el("btnCopyEmail").addEventListener("click", () => {
+    if (ui.snapshot?.app) void copyText(ui.snapshot.app.email, "aboutFeedback");
+  });
+
+  let journal = { revision: -1, entries: [], last_error: "" };
+  let logTimer;
+  let readingLog = false;
+  let changingDebug = false;
+  const isError = (entry) => ["ERROR", "CRITICAL"].includes(entry.level);
+
+  function filterLog(reset = true) {
+    const query = el("logSearch").value.trim().toLowerCase();
+    const list = el("logEntries");
+    const selection = window.getSelection?.();
+    const reading = selection && !selection.isCollapsed && list.contains(selection.anchorNode);
+    const follow = reset || (!reading && list.scrollTop + list.clientHeight >= list.scrollHeight - 4);
+    const entries = journal.entries.filter((entry) =>
+      (!el("errorsOnly").checked || isError(entry)) && entry.text.toLowerCase().includes(query)
+    );
+    // Reuse live rows so polling never breaks a selection or scrolls the reader away.
+    const first = entries[0]?.text;
+    while (list.firstElementChild && list.firstElementChild.textContent !== first) {
+      list.firstElementChild.remove();
+    }
+    if (entries.length === 0) {
+      list.textContent = journal.entries.length ? "No matching entries." : "No log entries yet.";
+      return;
+    }
+    if (!list.firstElementChild) list.textContent = "";
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (list.children[i]?.textContent === entry.text) continue;
+      const row = document.createElement("div");
+      row.className = isError(entry) ? "error" : entry.level === "WARNING" ? "warn"
+        : entry.level === "DEBUG" ? "debug" : "";
+      row.textContent = entry.text;
+      if (list.children[i]) list.children[i].replaceWith(row);
+      else list.append(row);
+    }
+    while (list.children.length > entries.length) list.lastElementChild.remove();
+    if (follow) list.scrollTop = list.scrollHeight;
+  }
+
+  function renderLog(data) {
+    if (!data.entries || data.revision < journal.revision) return;
+    const initial = journal.revision === -1;
+    journal = data;
+    el("logPath").textContent = data.path || "Log available in memory only";
+    el("btnLogFile").disabled = el("btnLogFolder").disabled = !data.path;
+    el("btnCopyError").disabled = !data.last_error;
+    if (!changingDebug) el("debugMode").checked = data.debug;
+    el("debugMode").disabled = changingDebug;
+    filterLog(initial);
+  }
+
+  async function refreshLog(requested = false) {
+    clearTimeout(logTimer);
+    if (readingLog || !ui.ready || ui.stopped || (!requested && document.hidden) || el("diagnostics").hidden) return;
+    readingLog = true;
+    try {
+      const data = await window.pywebview.api.get_log(journal.revision);
+      if (!ui.stopped) {
+        renderLog(data);
+        if (el("logFeedback").textContent === "Cannot read the log.") el("logFeedback").textContent = "";
+      }
+    } catch {
+      el("logFeedback").textContent = "Cannot read the log.";
+    } finally {
+      readingLog = false;
+      if (!ui.stopped && !document.hidden && !el("diagnostics").hidden) {
+        logTimer = setTimeout(refreshLog, 1000);
+      }
+    }
+  }
+
+  function showLog(visible) {
+    el("overview").hidden = visible;
+    el("diagnostics").hidden = !visible;
+    el("btnOverview").setAttribute("aria-current", visible ? "false" : "page");
+    el("btnDiagnostics").setAttribute("aria-current", visible ? "page" : "false");
+    el("logFeedback").textContent = "";
+    renderMessages();
+    clearTimeout(logTimer);
+    if (visible) void refreshLog(true);
+  }
+
+  el("btnOverview").addEventListener("click", () => showLog(false));
+  el("btnDiagnostics").addEventListener("click", () => showLog(true));
+  el("btnErrorLog").addEventListener("click", () => showLog(true));
+  el("logSearch").addEventListener("input", () => filterLog());
+  el("errorsOnly").addEventListener("change", () => filterLog());
+  el("btnCopyError").addEventListener("click", () => {
+    if (journal.last_error) void copyText(journal.last_error, "logFeedback");
+  });
+  el("debugMode").addEventListener("change", async () => {
+    const toggle = el("debugMode");
+    changingDebug = toggle.disabled = true;
+    try {
+      renderLog(await window.pywebview.api.set_debug(toggle.checked));
+      el("logFeedback").textContent = journal.debug ? "Verbose logging is on until exit." : "Verbose logging is off.";
+    } catch {
+      el("logFeedback").textContent = "Cannot change the logging level.";
+    } finally {
+      changingDebug = toggle.disabled = false;
+      toggle.checked = journal.debug;
+    }
+  });
+
   el("btnUpdateWeather").addEventListener("click", () => {
     void runAction("Getting the latest weather…", (api) => api.update_weather());
   });
@@ -268,6 +441,7 @@
   });
   for (const [id, target] of Object.entries({
     btnOpenConfig: "config", btnOpenLogs: "logs", btnOpenWeather: "weather", btnOpenSettings: "settings",
+    btnEmail: "email", btnRepository: "repository", btnLogFile: "log", btnLogFolder: "logs",
   })) {
     el(id).addEventListener("click", () => {
       void runAction("Opening…", (api) => api.open(target));
@@ -321,17 +495,24 @@
   function initialize() {
     if (ui.ready || ui.stopped || typeof window.pywebview?.api?.get_state !== "function") return;
     ui.ready = true;
+    void refreshLog();
     updateControls();
     void refresh();
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) cancelPoll();
-    else void refresh();
+    if (document.hidden) {
+      cancelPoll();
+      clearTimeout(logTimer);
+    } else {
+      void refresh();
+      void refreshLog();
+    }
   });
   window.addEventListener("pywebviewready", initialize);
   window.addEventListener("beforeunload", () => {
     ui.stopped = true;
+    clearTimeout(logTimer);
     cancelPoll();
   });
   updateControls();

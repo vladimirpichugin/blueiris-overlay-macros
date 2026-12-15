@@ -8,48 +8,130 @@
 </head>
 <body>
   <div class="app" id="appContent">
-    <header class="topbar">
+    <aside class="rail">
       <div class="brand">
-        <div class="logo" aria-hidden="true">BI</div>
-        <div>
-          <h1 class="title">BlueIris Overlay Macros</h1>
-          <div class="subtitle">Live weather for your camera overlay</div>
+        <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+          <g fill="none" stroke="#4de1c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 13V6h8m16 0h8v7m0 14v7h-8m-16 0H4v-7"/>
+            <circle cx="20" cy="20" r="9"/>
+          </g>
+          <circle cx="20" cy="20" r="4" fill="#4de1c1"/>
+        </svg>
+        <span>BlueIris<br/>Overlay Macros</span>
+      </div>
+      <nav aria-label="Main">
+        <button id="btnOverview" type="button" aria-current="page">Overview</button>
+        <button id="btnSettings" type="button" aria-haspopup="dialog" data-api disabled>Settings</button>
+        <button id="btnDiagnostics" type="button">Diagnostics</button>
+      </nav>
+      <div class="about" id="about">
+        <button type="button" id="btnAbout" aria-expanded="false" aria-controls="aboutPanel">About</button>
+        <span id="appVersion"></span>
+        <div id="aboutPanel" hidden>
+          <strong>BlueIris Overlay Macros</strong>
+          <span id="aboutVersion"></span>
+          <span id="aboutAuthor"></span>
+          <div class="links">
+            <button type="button" id="btnEmail" data-api disabled>Contact</button>
+            <button type="button" id="btnRepository" data-api disabled>GitHub</button>
+            <button type="button" id="btnCopyEmail">Copy email address</button>
+          </div>
+          <span id="aboutFeedback" role="status"></span>
         </div>
       </div>
-      <button class="btn" id="btnSettings" type="button" data-api disabled>Settings</button>
-    </header>
-
-    <main class="grid">
-      <section class="card weatherCard" aria-labelledby="weatherTitle">
-        <div class="cardHead">
-          <h2 class="h" id="weatherTitle">Your weather overlay</h2>
-          <span class="muted" id="sourceSummary">Connect a weather source to get started</span>
-        </div>
-        <p class="muted previewHint">This is the text shown on your cameras.</p>
-        <div class="weatherBox" id="weatherText">Your weather will appear here</div>
-        <div class="weatherMeta">
-          <span class="muted" id="lastUpdated">Waiting for the first update</span>
-          <span class="muted" id="updateSchedule"></span>
-        </div>
-        <div class="row">
+    </aside>
+    <main>
+      <section id="overview" aria-labelledby="weatherTitle">
+        <header class="pageHead">
+          <h1 id="weatherTitle">Overlay preview</h1>
           <button class="btn primary" id="btnUpdateWeather" type="button" data-api disabled>Refresh weather</button>
+        </header>
+        <div class="preview">
+          <svg class="landscape" viewBox="0 0 840 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#335b7a"/><stop offset="0.74" stop-color="#aedbce"/>
+              </linearGradient>
+              <path id="pine" d="M0 0l-7 23 3-1-8 19 5-2-10 23 6-2-11 24 19-4v12h6V80l19 4-11-24 6 2-10-23 5 2-8-19 3 1Z"/>
+              <g id="trees">
+                <use href="#pine" transform="translate(0 26) scale(.8)"/>
+                <use href="#pine" transform="translate(16 38) scale(.73)"/>
+                <use href="#pine" transform="translate(40 3) scale(1.13)"/>
+                <use href="#pine" transform="translate(64 28) scale(.9)"/>
+                <use href="#pine" transform="translate(91 6) scale(1.12)"/>
+                <use href="#pine" transform="translate(108 37) scale(.8)"/>
+              </g>
+            </defs>
+            <path fill="url(#sky)" d="M0 0h840v320H0z"/>
+            <circle fill="#e1f4dd" cx="627" cy="88" r="38"/>
+            <path fill="#749fae" d="M0 121l81-41 24 15 13-4 30 18 42-19 70 30 31-9 75 29 99-63 26 9 23-5 60 43 23-10 52 21 45-11 37-35 33 12 76-36v260H0Z"/>
+            <path fill="#bad6d3" d="M408 113l57-36 26 9 23-5 33 24-37-15-22 8-20-10-20 21 5-13Z"/>
+            <path fill="#44778e" d="M0 150l118-24 71 8 56 24 64 10 76 25 37-13 67-11 57-30 20 1 43-12 77-37 33 8 54 35 67-12v200H0Z"/>
+            <path fill="#2b596e" d="M0 91l86 38 62 8 69 37 30 4 120 33 85 5 116-21 56-17 84-6 132-75v223H0Z"/>
+            <path fill="#76a4ad" d="M146 211h492l-159 18 44 14-124 18-205-15Z"/>
+            <path fill="#b0d1cc" d="M248 219h173l-110 3Zm139 10h97l-58 2Z"/>
+            <g fill="#1b4355">
+              <use href="#trees" transform="translate(20 128)"/><use href="#trees" transform="translate(145 163) scale(.72)"/>
+              <use href="#trees" transform="translate(521 189) scale(.54)"/><use href="#trees" transform="translate(584 152) scale(.88)"/>
+              <use href="#trees" transform="translate(681 119) scale(1.18)"/>
+              <path d="M0 153l113 28 76 29 139 33 71 18 66-23 116-28 91-25 168-6v141H0Z"/>
+            </g>
+            <g fill="#112d41">
+              <use href="#trees" transform="translate(-59 36) scale(2.3)"/>
+              <use href="#trees" transform="translate(673 52) scale(2.1)"/>
+              <use href="#trees" transform="translate(518 170) scale(1.3)"/>
+              <path d="M0 158l182 74 148 24 129-2 186-37 195-47v150H0Z"/>
+            </g>
+          </svg>
+          <div id="weatherText" dir="auto">No overlay yet</div>
+        </div>
+        <div class="grid">
+          <div><span class="muted">Weather source</span><strong id="sourceSummary"></strong></div>
+          <div><span class="muted">Refresh interval</span><strong id="updateSchedule"></strong></div>
+          <div><span class="muted">Last update</span><strong id="lastUpdated"></strong></div>
+        </div>
+        <div class="fileRow">
+          <div><span class="muted">Overlay file</span><strong id="fileName"></strong></div>
           <button class="btn" id="btnOpenWeather" type="button" data-api disabled>Open overlay file</button>
         </div>
-        <div class="statusArea">
-          <div class="muted" id="operationStatus" role="status" aria-live="polite">Starting up…</div>
-          <div class="alert" id="alertBox" role="alert" hidden></div>
+      </section>
+
+      <section id="diagnostics" aria-labelledby="diagnosticTitle" hidden>
+        <header class="pageHead">
+          <h1 id="diagnosticTitle">Diagnostics</h1>
+          <label class="check"><input type="checkbox" id="debugMode" disabled/>Verbose log (DEBUG)</label>
+        </header>
+        <div class="logFiles">
+          <span class="muted" id="logPath" dir="auto"></span>
+          <div class="row">
+            <button class="btn" id="btnLogFile" type="button" disabled>Open file</button>
+            <button class="btn" id="btnLogFolder" type="button" disabled>Open folder</button>
+          </div>
+        </div>
+        <div class="logPanel">
+          <div class="tools">
+            <input id="logSearch" class="inp" type="search" aria-label="Search log" placeholder="Search log" spellcheck="false"/>
+            <label class="check"><input type="checkbox" id="errorsOnly"/>Errors only</label>
+            <button class="btn" id="btnCopyError" type="button" disabled>Copy latest error</button>
+          </div>
+          <div class="feedback" id="logFeedback" role="status"></div>
+          <div id="logEntries" role="region" aria-label="Log entries" tabindex="0"></div>
         </div>
       </section>
+      <div class="statusArea">
+        <div class="muted" id="operationStatus" role="status" aria-live="polite">Starting up…</div>
+        <div class="alert" id="alertBox" role="alert" hidden></div>
+        <button type="button" class="link" id="btnErrorLog" hidden>View log</button>
+      </div>
     </main>
   </div>
 
-  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsDescription" tabindex="-1" hidden>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1" hidden>
     <div class="modalCard">
       <div class="modalHead">
         <h2 class="h" id="settingsTitle">Settings</h2>
         <button class="btn" id="btnCloseSettings" type="button" aria-label="Close settings">Close</button>
       </div>
-      <p class="muted" id="settingsDescription">Choose where your weather comes from. You can change this anytime.</p>
 
       <div class="tabs" role="tablist" aria-label="Weather setup">
         <button class="tab active" id="localTab" type="button" data-tab="skip" role="tab" aria-selected="true" aria-controls="tabSkip">OpenWeatherMap</button>
@@ -58,9 +140,8 @@
 
       <div class="tabPane" id="tabSkip" role="tabpanel" aria-labelledby="localTab">
         <form id="localForm" novalidate>
-          <p class="muted helpText">Use your OpenWeatherMap API key and the coordinates of your camera location.</p>
           <label class="lbl" for="owmKey">API key</label>
-          <input class="inp" id="owmKey" type="password" placeholder="Your OpenWeatherMap API key" autocomplete="off" spellcheck="false" required/>
+          <input class="inp" id="owmKey" type="password" autocomplete="off" spellcheck="false" required/>
           <div class="row fields">
             <div>
               <label class="lbl" for="owmLat">Latitude</label>
@@ -71,10 +152,10 @@
               <input class="inp" id="owmLon" inputmode="decimal" placeholder="e.g. 4.9041" aria-describedby="locationHint" required/>
             </div>
           </div>
-          <p class="muted small" id="locationHint">You can find these coordinates by selecting your location on a map.</p>
+          <p class="muted small" id="locationHint">Use decimal degrees for the camera location.</p>
           <label class="lbl" for="owmInterval">Refresh every (minutes)</label>
           <input class="inp intervalInput" id="owmInterval" type="number" min="1" step="1" value="5" required/>
-          <p class="muted small" id="localSwitchHint" hidden>Saving here switches this app from managed setup to your own weather settings.</p>
+          <p class="muted small" id="localSwitchHint" hidden>Saving here turns off managed updates.</p>
           <div class="row end">
             <button class="btn primary" id="btnSaveSkip" type="submit" data-api disabled>Save and get weather</button>
           </div>
@@ -83,11 +164,11 @@
 
       <div class="tabPane" id="tabRemote" role="tabpanel" aria-labelledby="remoteTab" hidden>
         <form id="remoteForm" novalidate>
-          <p class="muted helpText">Use this if your administrator gave you a server address and access token. The server provides your weather settings.</p>
+          <p class="muted helpText">Your administrator provides the server address and token.</p>
           <label class="lbl" for="remoteUrl">Server address</label>
           <input class="inp" id="remoteUrl" type="url" placeholder="https://example.com/config" autocomplete="off" spellcheck="false" required/>
           <label class="lbl" for="remoteAuth">Access token</label>
-          <input class="inp" id="remoteAuth" type="password" placeholder="Token from your administrator" autocomplete="off" spellcheck="false" required/>
+          <input class="inp" id="remoteAuth" type="password" autocomplete="off" spellcheck="false" required/>
           <div class="row end">
             <button class="btn primary" id="btnSaveRemote" type="submit" data-api disabled>Connect and save</button>
           </div>
@@ -100,22 +181,20 @@
       <details class="advanced" id="advancedSettings">
         <summary id="advancedSummary">Advanced</summary>
         <div class="advancedContent">
-          <p class="muted helpText">File locations and configuration details for custom setups and troubleshooting.</p>
           <h3 class="detailTitle">Overlay file location</h3>
-          <p class="muted filePath" id="pathWeather">—</p>
-          <p class="muted small">Use this file for your text overlay in Blue Iris.</p>
+          <p class="muted filePath" id="pathWeather"></p>
           <div class="detailHead">
             <h3 class="detailTitle">Configuration</h3>
-            <span class="muted" id="configVersion">Version: —</span>
+            <span class="muted" id="configVersion"></span>
           </div>
           <pre class="code" id="configPreview" tabindex="0" aria-label="Current configuration, with secret values hidden">{}</pre>
           <div class="row">
             <button class="btn" id="btnUpdateConfig" type="button" data-api disabled>Sync managed settings</button>
             <button class="btn" id="btnOpenConfig" type="button" data-api disabled>Open configuration</button>
-            <button class="btn" id="btnOpenLogs" type="button" data-api disabled>Open logs</button>
+            <button class="btn" id="btnOpenLogs" type="button" data-api disabled>Open log folder</button>
           </div>
           <div class="settingsFooter">
-            <p class="muted">To customize file locations, edit the settings file and restart the app.</p>
+            <p class="muted">Restart the app after editing the settings file.</p>
             <button class="btn" id="btnOpenSettings" type="button" data-api disabled>Open settings file</button>
           </div>
         </div>

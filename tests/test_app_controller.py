@@ -1,16 +1,17 @@
+import os
 import tempfile
 import threading
 import unittest
-import os
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from app_controller import AppController
+from app_info import APP_INFO
 from jsonio import atomic_write_json
-from models import AppConfig, ProviderConfig, RemoteSettings
+from logging_setup import redact
+from models import DEFAULT_API_URL, AppConfig, ProviderConfig, RemoteSettings
 from paths import AppPaths
-
 
 FORECAST = {
     "weather": [{"description": "clear"}],
@@ -98,6 +99,10 @@ class ControllerTests(unittest.TestCase):
     def test_state_is_a_detached_snapshot(self):
         controller = self.controller()
         snapshot = controller.api_get_state()
+        self.assertEqual(snapshot["app"], APP_INFO)
+        self.assertEqual(set(snapshot["app"]), {"version", "author", "email", "repository"})
+        snapshot["app"]["repository"] = "https://other.example/"
+        self.assertNotEqual(snapshot["app"], controller.api_get_state()["app"])
         snapshot["config"]["providers"]["openweathermap"]["api_key"] = "changed"
         self.assertEqual(controller.api_get_state()["config"]["providers"]["openweathermap"]["api_key"], "test-key")
 
@@ -115,9 +120,32 @@ class ControllerTests(unittest.TestCase):
     def test_invalid_remote_save_does_not_disable_working_mode(self):
         controller = self.controller()
         state = controller.api_save_remote("file:///etc/config", "token")
-        self.assertTrue(state["last_error"])
+        self.assertIn("HTTP or HTTPS", state["last_error"])
         self.assertFalse(state["remote_enabled"])
         self.assertFalse(self.paths.settings_file.exists())
+
+    def test_invalid_coordinates_show_instructions_without_echoing_input(self):
+        controller = self.controller()
+        with self.assertLogs("app_controller") as logs:
+            lat = controller.api_skip_remote_and_save_owm("key", 91.25, 1, 5)
+            lon = controller.api_skip_remote_and_save_owm("key", 10, 181.25, 5)
+        self.assertIn("latitude", lat["last_error"])
+        self.assertIn("longitude", lon["last_error"])
+        messages = lat["last_error"] + lon["last_error"] + "\n".join(logs.output)
+        self.assertNotIn("91.25", messages)
+        self.assertNotIn("181.25", messages)
+
+    def test_bad_provider_name_is_not_echoed_in_diagnostics(self):
+        controller = self.controller()
+        controller._save_remote_settings(RemoteSettings(True, "https://config.example/", "token"))
+        raw = self.config().to_dict()
+        raw["providers"]["private-response-data"] = raw["providers"].pop("openweathermap")
+        self.http.get_json.return_value = raw
+        with self.assertLogs("app_controller") as logs:
+            self.assertFalse(controller.update_config())
+        error = controller.api_get_state()["last_error"]
+        self.assertIn("Unsupported weather provider", error)
+        self.assertNotIn("private-response-data", error + "\n".join(logs.output))
 
     def test_local_save_selects_owm_and_preserves_output_path(self):
         atomic_write_json(self.paths.settings_file, {"weather_txt": "custom/overlay.txt"})
@@ -133,6 +161,30 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(state["config"]["providers"]["openweathermap"]["enabled"])
         self.assertEqual(state["last_error"], "")
         self.assertTrue((self.paths.base_dir / "custom/overlay.txt").is_file())
+
+    def test_leaving_managed_mode_never_uses_server_url_for_personal_key(self):
+        controller = self.controller()
+        controller._save_remote_settings(RemoteSettings(True, "https://config.example/", "token"))
+        managed = self.config()
+        managed.providers["openweathermap"].api_url = "https://managed.example/{api_key}"
+        controller._save_config(managed)
+        state = controller.api_skip_remote_and_save_owm("personal-key", 1, 2, 5)
+        self.assertEqual(state["last_error"], "")
+        self.assertFalse(state["remote_enabled"])
+        self.assertEqual(state["config"]["providers"]["openweathermap"]["api_url"], DEFAULT_API_URL)
+        self.http.get_json.assert_called_once_with(
+            DEFAULT_API_URL.format(lat=1.0, lon=2.0, api_key="personal-key")
+        )
+
+    def test_saving_local_settings_preserves_manual_url_template(self):
+        controller = self.controller()
+        local = self.config()
+        template = "https://local.example/weather/{api_key}"
+        local.providers["openweathermap"].api_url = template
+        controller._save_config(local)
+        state = controller.api_skip_remote_and_save_owm("new-key", 1, 2, 5)
+        self.assertEqual(state["config"]["providers"]["openweathermap"]["api_url"], template)
+        self.http.get_json.assert_called_once_with("https://local.example/weather/new-key")
 
     def test_write_failure_does_not_mutate_active_config(self):
         controller = self.controller()
@@ -258,7 +310,84 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("Refresh the weather", state["last_error"])
         self.assertNotIn(str(self.paths.weather_file), state["last_error"])
 
-    def test_file_permission_error_keeps_full_path_in_log_only(self):
+    def test_open_accepts_only_known_actions_and_fixed_links(self):
+        controller = self.controller()
+        controller.api_get_state()["app"]["repository"] = "https://other.example/"
+        with patch("app_controller._launch") as launch, patch("app_controller._open_path") as path:
+            for value in ("https://other.example/", "mailto:x@example.com", "../file", {}, None):
+                with self.subTest(value=value), self.assertLogs("app_controller"):
+                    self.assertTrue(controller.api_open(value)["last_error"])
+            path.assert_not_called()
+            launch.assert_not_called()
+            for action in ("log", "logs", "email", "repository"):
+                self.assertEqual(controller.api_open(action)["last_error"], "")
+        self.assertEqual(path.call_args_list, [
+            call(self.paths.logs_dir / "app.log"), call(self.paths.logs_dir)
+        ])
+        self.assertEqual(launch.call_args_list, [
+            call("mailto:vladimir@pichug.in"),
+            call("https://github.com/vladimirpichugin/blueiris-overlay-macros"),
+        ])
+
+    def test_debug_messages_cover_sync_and_forecast_without_private_values(self):
+        controller = self.controller()
+        remote = RemoteSettings(True, "https://config.example/private", "remote-secret")
+        controller._save_remote_settings(remote)
+        controller.remote = Mock()
+        controller.remote.fetch.return_value = self.config()
+        with self.assertLogs("app_controller", level="DEBUG") as logs:
+            self.assertTrue(controller.update_config())
+            self.assertTrue(controller.update_weather())
+            self.assertFalse(controller.update_config())
+            self.assertFalse(controller.update_weather())
+        text = "\n".join(logs.output)
+        for stage in ("fetching remote settings", "fetching forecast", "saving overlay", "skipped"):
+            self.assertIn(stage, text)
+        for value in (remote.url, remote.auth_header, "test-key", "55.75", "37.62"):
+            self.assertNotIn(value, text)
+
+    def test_redact_tracebacks_and_ui_messages_before_logging(self):
+        controller = self.controller()
+        controller._save_remote_settings(RemoteSettings(True, "https://config.example/", "auth-123"))
+
+        def fail(_cfg):
+            try:
+                raise ValueError("sensitive underlying response")
+            except ValueError as cause:
+                raise RuntimeError(
+                    "HTTP 403 test-key 55.75 37.62 auth-123 https://example.test/?appid=other-key"
+                ) from cause
+
+        controller.weather.fetch_forecast = fail
+        controller.remote.fetch = fail
+        with self.assertLogs("app_controller", level="DEBUG") as logs:
+            self.assertFalse(controller.update_config())
+            self.assertFalse(controller.update_weather())
+        records = "\n".join(logs.output)
+        error = controller.api_get_state()["last_error"]
+        self.assertIn("Traceback", records)
+        self.assertIn("in fail", records)
+        self.assertNotIn("Traceback", error)
+        for message in (records, error):
+            self.assertIn("HTTP 403", message)
+            for raw in ("sensitive underlying", "test-key", "auth-123", "55.75", "37.62", "other-key"):
+                self.assertNotIn(raw, message)
+
+    def test_save_failure_hides_pending_credentials(self):
+        controller = self.controller()
+        with self.assertLogs("app_controller") as logs:
+            with patch.object(
+                controller, "_save_remote_settings", side_effect=RuntimeError("Failed new-credential")
+            ):
+                remote = controller.api_save_remote("https://example.test", "new-credential")
+            with patch.object(
+                controller, "_save_local_config", side_effect=RuntimeError("Failed new%2Fcredential")
+            ):
+                local = controller.api_skip_remote_and_save_owm("new/credential", 1, 2, 3)
+        self.assertNotIn("credential", remote["last_error"] + local["last_error"])
+        self.assertNotIn("credential", "\n".join(logs.output))
+
+    def test_file_permission_error_keeps_sanitized_path_in_log_only(self):
         controller = self.controller()
         error = PermissionError(13, "Permission denied", str(self.paths.config_file))
         with self.assertLogs("app_controller", level="WARNING") as logs:
@@ -266,7 +395,7 @@ class ControllerTests(unittest.TestCase):
                 state = controller.api_skip_remote_and_save_owm("new-key", 0, 0, 2)
         self.assertIn("Access denied", state["last_error"])
         self.assertNotIn(str(self.paths.base_dir), state["last_error"])
-        self.assertIn(repr(str(self.paths.config_file)), "\n".join(logs.output))
+        self.assertIn(redact(str(error)), "\n".join(logs.output))
 
 
 if __name__ == "__main__":

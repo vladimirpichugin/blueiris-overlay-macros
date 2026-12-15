@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from ui_webview import create_app_window, load_ui_html
+from logging_setup import setup_logging
+from ui_webview import JSApi, create_app_window, load_ui_html
 
 
 class WebviewResourceTests(unittest.TestCase):
@@ -18,7 +19,9 @@ class WebviewResourceTests(unittest.TestCase):
         )
         (self.resources / "index.html").write_text(self.template, encoding="utf-8-sig")
         (self.resources / "app.css").write_text("body { color: red; }", encoding="utf-8")
-        (self.resources / "app.js").write_text('window.example = "Weather: 12°C";', encoding="utf-8")
+        (self.resources / "app.js").write_text(
+            'window.example = "Weather: 12°C";', encoding="utf-8"
+        )
 
     def test_page_has_styles_and_script_without_relative_asset_requests(self):
         html = load_ui_html(self.resources)
@@ -58,6 +61,30 @@ class WebviewResourceTests(unittest.TestCase):
         html = load_ui_html(resources)
         self.assertIn((resources / "app.css").read_text(encoding="utf-8"), html)
         self.assertIn((resources / "app.js").read_text(encoding="utf-8"), html)
+
+    def test_bridge_never_forwards_unexpected_exception_text_or_input(self):
+        controller = Mock()
+        controller.api_save_remote.side_effect = IndexError("sensitive-example")
+        with setup_logging(self.resources / "logs") as journal:
+            api = JSApi(controller, journal)
+            with self.assertRaisesRegex(RuntimeError, "Check Diagnostics") as caught:
+                api.save_remote("https://example.com", "sensitive-example")
+            error = api.get_log()["last_error"]
+            self.assertIn("IndexError", error)
+            self.assertIn("ui_webview.py", error)
+            self.assertNotIn("sensitive-example", str(caught.exception) + error)
+
+    def test_frontend_diagnostics_accept_only_type_and_position(self):
+        with setup_logging(self.resources / "logs") as journal:
+            api = JSApi(Mock(), journal)
+            with self.assertRaises(TypeError):
+                api.set_debug("false")
+            self.assertTrue(api.set_debug(True)["debug"])
+            api.report_error("private-value", 12, 4)
+            error = api.get_log()["last_error"]
+            self.assertNotIn("private-value", error)
+            self.assertIn("line 12, column 4", error)
+            self.assertFalse(api.set_debug(False)["debug"])
 
 
 if __name__ == "__main__":

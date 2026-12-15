@@ -56,6 +56,7 @@ class HttpClient:
                 # requests strips Authorization on a cross-origin redirect, but
                 # would forward the custom Auth header used by remote config.
                 response = self._session.get(url, headers=headers, timeout=timeout, allow_redirects=False)
+                log.debug("GET response status %d", response.status_code)
                 if 300 <= response.status_code < 400:
                     raise _HttpFailure(f"HTTP {response.status_code}: redirects are disabled")
                 if not 200 <= response.status_code < 300:

@@ -64,7 +64,11 @@ class SchedulerServiceTests(unittest.TestCase):
         self.service = SchedulerService(max_workers=1)
         self.addCleanup(self.service.stop)
         release, entered = threading.Event(), threading.Event()
-        job = lambda: (entered.set(), release.wait(3))
+
+        def job():
+            entered.set()
+            release.wait(3)
+
         rejected = Mock()
         self.service.start()
         try:

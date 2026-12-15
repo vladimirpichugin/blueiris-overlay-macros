@@ -9,6 +9,7 @@ renderer startup failures that cannot be interrupted from Python's GUI thread.
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 import sys
 import time
@@ -26,12 +27,16 @@ def run_child() -> int:
     import webview
 
     from app_controller import AppController
+    from app_info import __version__
+    from logging_setup import setup_logging
     from net_http import HttpClient
     from paths import AppPaths
     from scheduler_service import SchedulerService
     from ui_webview import create_app_window
 
-    with TemporaryDirectory(prefix="blueiris-webview-smoke-") as directory:
+    with TemporaryDirectory(prefix="blueiris-webview-smoke-") as directory, setup_logging(
+        Path(directory) / "logs"
+    ) as journal:
         temporary = Path(directory)
         paths = AppPaths(
             app_dir=temporary,
@@ -49,7 +54,7 @@ def run_child() -> int:
             "main": {"temp": 12, "feels_like": 10},
         }
         controller = AppController(paths=paths, http=http, scheduler=Mock(spec=SchedulerService))
-        window = create_app_window(controller, width=640, height=480, hidden=True)
+        window = create_app_window(controller, journal=journal, width=640, height=480, hidden=True)
         results: list[Exception | None] = []
 
         def verify() -> None:
@@ -118,15 +123,15 @@ def run_child() -> int:
                     "the Python bridge and initial state",
                 )
                 check(
-                    "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#0b0f14' && "
+                    "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#f2f5f8' && "
                     "getComputedStyle(document.querySelector('.grid')).display === 'grid' && "
-                    "getComputedStyle(document.body).backgroundColor === 'rgb(11, 15, 20)'",
+                    "getComputedStyle(document.body).backgroundColor === 'rgb(242, 245, 248)'",
                     "The production page must apply its bundled stylesheet",
                 )
                 check("!document.getElementById('modal').hidden", "First-run settings must open")
                 check(
                     "document.documentElement.lang === 'en' && "
-                    "document.getElementById('settingsTitle').textContent === \"Let's set up your overlay\" && "
+                    "document.getElementById('settingsTitle').textContent === \"Set up your overlay\" && "
                     "document.getElementById('btnSettings').textContent === 'Settings'",
                     "The app and first-run guidance must be in English",
                 )
@@ -167,7 +172,7 @@ def run_child() -> int:
                 check(
                     "document.getElementById('sourceSummary').textContent === 'OpenWeatherMap' && "
                     "document.getElementById('updateSchedule').textContent === 'Every 7 minutes' && "
-                    "document.getElementById('lastUpdated').textContent.startsWith('Last updated ')",
+                    "/\\d/.test(document.getElementById('lastUpdated').textContent)",
                     "The dashboard must show a readable source, schedule, and update time",
                 )
                 check(
@@ -205,6 +210,44 @@ def run_child() -> int:
                     "Expanded advanced settings must show the configuration with its API key hidden",
                 )
                 check_layout()
+                window.evaluate_js("document.getElementById('btnCloseSettings').click(); document.getElementById('btnAbout').click()")
+                check(
+                    "!document.getElementById('aboutPanel').hidden && "
+                    f"document.getElementById('appVersion').textContent === 'Version {__version__}' && "
+                    "document.getElementById('btnEmail').textContent.includes('vladimir@pichug.in') && "
+                    "document.getElementById('btnRepository').textContent.includes('vladimirpichugin/blueiris-overlay-macros')",
+                    "About must identify the installed application, author contact, and repository",
+                )
+                window.evaluate_js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))")
+                check("document.getElementById('aboutPanel').hidden", "Escape must dismiss About")
+                logging.getLogger("app").info("Example startup")
+                try:
+                    raise RuntimeError("Failure in smoke test, api_key=synthetic-secret")
+                except RuntimeError:
+                    logging.getLogger("app").exception("Example failure")
+                window.evaluate_js("document.getElementById('btnDiagnostics').click()")
+                wait_for("document.getElementById('logEntries').textContent.includes('Traceback')", "diagnostics")
+                check(
+                    "document.getElementById('logEntries').textContent.includes('Example startup') && "
+                    "!document.getElementById('logEntries').textContent.includes('synthetic-secret') && "
+                    "!document.getElementById('btnLogFile').disabled && "
+                    "!document.getElementById('btnCopyError').disabled && "
+                    "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+                    "Complete redacted logs must fit a small window",
+                )
+                window.evaluate_js("""
+                    document.getElementById('errorsOnly').click();
+                    document.getElementById('logSearch').value = 'SMOKE TEST';
+                    document.getElementById('logSearch').dispatchEvent(new Event('input'));
+                    document.getElementById('debugMode').click();
+                """)
+                wait_for("document.getElementById('logFeedback').textContent.includes('until exit')", "debug toggle")
+                check(
+                    "!document.getElementById('logEntries').textContent.includes('Example startup') && "
+                    "document.getElementById('logEntries').textContent.includes('Example failure')",
+                    "Log search must retain the matching traceback",
+                )
+                assert journal.snapshot()["debug"]
                 results.append(None)
             except Exception as exc:
                 results.append(exc)
@@ -236,7 +279,7 @@ def run_child() -> int:
         print(
             f"WebView smoke passed ({webview.renderer}): bridge, first run, save, "
             "English UI, weather output, settings reopen, hidden advanced details, keyboard focus, "
-            "hidden API key, and 640x480 layout"
+            "About, diagnostic filters, DEBUG, hidden API key, and 640x480 layout"
         )
         return 0
 
