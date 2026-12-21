@@ -1,31 +1,38 @@
 # BlueIris Overlay Macros
 
-Keep the weather on your Blue Iris cameras up to date. The app gets current
-conditions from OpenWeatherMap and saves a short text overlay, such as the following.
+BlueIris Overlay Macros is a Windows app that writes current weather conditions
+from OpenWeatherMap to a text file. Blue Iris reads the file and displays the
+weather on your camera feeds.
 
 > Clear sky, 18°C (feels like 17°C)
 
-Updates run automatically while the app is open. Blue Iris Tools is not required.
+The app refreshes the file on a schedule while it is open. You can customize the
+text, preview the overlay, and manage settings locally or remotely. Blue Iris
+Tools is optional.
 
 ## Get started
 
-1. Open `BlueIrisOverlayMacros.exe`. Keep the app in a folder where you can save
-   files. The Windows version needs the Microsoft Edge WebView2 Runtime.
-2. In Settings, choose OpenWeatherMap and enter your API key, latitude, longitude,
-   and how often to update the weather. The default is every 5 minutes.
-3. Save your settings. The app fetches the weather and shows your overlay text.
-4. Use the generated `weather.txt` file as the text source for your Blue Iris
-   overlay. By default, it is saved alongside the app.
+1. Extract the ZIP to a folder where you can save files. Open
+   `BlueIrisOverlayMacros.exe`. The Windows build includes Python and Tk.
+2. In **Settings**, select **OpenWeatherMap**. Enter your API key and the camera's
+   latitude and longitude in decimal degrees. Set the refresh interval in minutes.
+   The default is 5 minutes.
+3. Select **Save and get weather**. Check the text in **Overview** and select
+   **Open overlay file** to see what the app wrote.
+4. In Blue Iris, use `weather.txt` as the text source for the camera overlay.
+   The app saves the file next to the executable by default. To find the full
+   path, open **Settings** and select **Advanced**.
 
-If someone manages your settings for you, use the optional managed setup described
-below. The preview uses a built-in illustration. Only the overlay text is saved.
+The preview uses a built-in illustration. The app saves only the overlay text.
+If your administrator provides a server address and token, follow the
+[managed setup instructions](#managed-setup).
 
 ## Everyday use
 
 - Check the overlay preview to see the text written for Blue Iris and when it was
   last updated.
-- Refresh the weather whenever you want an immediate update.
-- Open the overlay file to inspect the saved text.
+- Select **Refresh weather** to update the overlay immediately.
+- Select **Open overlay file** to inspect the saved text.
 - Open Settings to change your location, API key, or update interval.
 - Choose **Diagnostics** or **View log** beside an error to see what happened.
 
@@ -36,8 +43,8 @@ locations and configuration details are available under Advanced in Settings.
 ## Managed setup
 
 Managed setup is for installations that get their weather settings from a server.
-Choose Managed setup in Settings, enter the configuration address and access token
-provided by your administrator, then save.
+In **Settings**, select **Managed setup**. Enter the server address and access
+token your administrator provided, then select **Connect and save**.
 
 The app checks for updated settings at startup and every 12 hours. If the server
 is unavailable, it continues using the last valid saved configuration. Saving
@@ -59,14 +66,19 @@ configuration centrally. Restart the app after editing them manually.
 | `settings.json` | Output file location and managed setup connection. |
 | `logs/app.log` | Diagnostic log, with up to five archived files of 2 MB each. |
 
-The EXE version stores these files alongside the executable. Running from source
-stores them in the project folder. A package installed with pip uses the user's
-application data folder. On Windows this is
-`%LOCALAPPDATA%\BlueIrisOverlayMacros`.
+The data folder depends on how you run the app.
+
+- **Windows EXE** uses the folder containing the executable.
+- **Source checkout** uses the project folder, including editable installs with
+  `python -m pip install -r requirements.txt`.
+- **Installed wheel** uses the application data folder. On Windows, the default
+  is `%LOCALAPPDATA%\BlueIrisOverlayMacros`.
 
 ### Choose an output file
 
-Set `weather_file` in `settings.json` to the location you use for Blue Iris.
+In **Settings**, select **Advanced** to see the current path. The path field is
+read-only. Select **Open settings file**, set `weather_file` in `settings.json`,
+and restart the app. Update the text source in Blue Iris to match.
 
 ```json
 {
@@ -113,14 +125,15 @@ OpenWeatherMap descriptions with your preferred wording, for example
 Latitude must be between -90 and 90, longitude between -180 and 180, and
 `update_interval` must be a positive whole number of minutes. The app expects the OpenWeatherMap response format.
 
-The app defaults to English weather descriptions and an English text template.
-Existing custom templates and provider settings are preserved.
+Weather descriptions and the built-in template use English by default. When
+loading an older configuration, the app updates the original Russian defaults
+to English and preserves custom templates, descriptions, and provider URLs.
 
 ### Configuration server
 
 The server must return the `config.json` object shown above directly, without an
 HTTP redirect. The access token is sent in the `Auth` request header. The optional
-`version` field identifies the configuration. The sidebar shows the app release.
+`version` field identifies the configuration. Open **About** to check the app version.
 
 ### Settings and diagnostics
 
@@ -140,15 +153,36 @@ URLs and headers. Check any log or configuration excerpt for personal informatio
 
 ## Run from source
 
-Use Python 3.10 or later. Install the project in a virtual environment with
-`python -m pip install -r requirements.txt` and start it with `python app.py`.
-For a Windows build, install PyInstaller in `.venv` and run `.\build.ps1`
-in PowerShell. The script tests the packaged app with temporary data and puts
-the EXE and ZIP in `dist`.
+Use Python 3.10 or later with Tk 8.6. From the project folder, run these
+commands in PowerShell.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+## Test and build on Windows
+
+Run the tests and the startup check from the same folder. The startup check uses
+temporary files and opens the Tk interface invisibly. It checks the settings,
+overlay preview, and diagnostics without contacting a weather provider.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe app.py --self-test
+```
+
+To build the Windows release, install PyInstaller in the virtual environment and
+run the build script. It checks the packaged app before copying the executable
+and ZIP archive to `dist`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\build.ps1
+```
 
 ## About
 
-BlueIris Overlay Macros 1.1.0 by Vladimir Pichugin.
-
-Use **About** to contact [vladimir@pichug.in](mailto:vladimir@pichug.in)
-or open the [GitHub repository](https://github.com/vladimirpichugin/blueiris-overlay-macros).
+Open **About** in the app to see the version, contact the author, or open the
+project repository.

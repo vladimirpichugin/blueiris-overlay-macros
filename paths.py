@@ -17,14 +17,6 @@ def _app_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
-def _bundle_dir() -> Path:
-    bundled_dir = getattr(sys, "_MEIPASS", None)
-    if isinstance(bundled_dir, (str, os.PathLike)) and bundled_dir:
-        return Path(bundled_dir).resolve()
-
-    return _app_dir()
-
-
 def _base_dir(app_dir: Path) -> Path:
     # A wheel lives in site-packages, which is not a writable data directory.
     if getattr(sys, "frozen", False):
@@ -68,29 +60,26 @@ def _extract_weather_file(settings: Mapping[str, Any], base_dir: Path) -> Path |
 @dataclass(frozen=True)
 class AppPaths:
     app_dir: Path
-    bundle_dir: Path
     base_dir: Path
     config_file: Path
     settings_file: Path
     weather_file: Path
     logs_dir: Path
-    resources_dir: Path
 
     @staticmethod
     def default() -> "AppPaths":
         app_dir = _app_dir()
-        bundle_dir = _bundle_dir()
-        base_dir = _base_dir(app_dir)
+        return AppPaths.from_directory(_base_dir(app_dir), app_dir=app_dir)
 
+    @staticmethod
+    def from_directory(base_dir: Path, *, app_dir: Path | None = None) -> "AppPaths":
         return AppPaths(
-            app_dir=app_dir,
-            bundle_dir=bundle_dir,
+            app_dir=app_dir or base_dir,
             base_dir=base_dir,
             config_file=base_dir / "config.json",
             settings_file=base_dir / "settings.json",
             weather_file=base_dir / "weather.txt",
             logs_dir=base_dir / "logs",
-            resources_dir=bundle_dir / "resources",
         )
 
     def with_settings(self, settings: Mapping[str, Any] | None) -> "AppPaths":

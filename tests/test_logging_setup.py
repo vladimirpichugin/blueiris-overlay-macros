@@ -38,10 +38,10 @@ class JournalTests(unittest.TestCase):
             self.assertEqual(logging.getLogger("requests").level, before[4][0])
             http.debug("retry")
             logging.getLogger("scheduler").warning("delay")
-            logging.getLogger("frontend").error("page failure")
+            logging.getLogger("ui_tk").error("page failure")
             journal.set_debug(False)
             app.debug("disabled message")
-            logging.getLogger("ui_webview").info("closed")
+            logging.getLogger("ui_tk").info("closed")
             view = journal.snapshot()
             self.assertEqual(
                 [e["level"] for e in view["entries"]], ["DEBUG", "WARNING", "ERROR", "INFO"]

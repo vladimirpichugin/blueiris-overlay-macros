@@ -10,8 +10,13 @@ from urllib.parse import urlsplit
 
 DEFAULT_TEXT = "{condition}, {temp}°C (feels like {feels_like}°C)"
 DEFAULT_API_URL = "https://api.openweathermap.org/data/2.5/weather?lat={lat}&lon={lon}&lang=en&units=metric&appid={api_key}"
-# Match only the defaults shipped before the English UI; preserve custom content.
-_LEGACY_DEFAULT_TEXT = "{condition}, {temp}°C (ощущается {feels_like}°C)"
+# Recognize the exact Russian "feels like" label from older config files.
+# Only the original built-in template should migrate to English.
+_LEGACY_DEFAULT_TEXT = (
+    "{condition}, {temp}°C ("
+    "\u043e\u0449\u0443\u0449\u0430\u0435\u0442\u0441\u044f"
+    " {feels_like}°C)"
+)
 _LEGACY_DEFAULT_API_URL = DEFAULT_API_URL.replace("lang=en", "lang=ru")
 SUPPORTED_PROVIDERS = frozenset({"openweathermap"})
 _TEXT_VALUES = {"condition": "Cloudy", "temp": "12", "feels_like": "10"}

@@ -6,13 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "blueiris-overlay-macros"
 dynamic = ["version"]
 authors = [{ name = "Vladimir Pichugin", email = "vladimir@pichug.in" }]
-description = "BlueIris overlay macros (weather text) with optional remote config"
+description = "Windows app that turns OpenWeatherMap data into text overlays for Blue Iris cameras. Supports custom templates, scheduled updates, and remote configuration."
 readme = "README.MD"
 requires-python = ">=3.10"
 dependencies = [
+  "pillow>=10.4",
   "requests>=2.31.0",
   "schedule>=1.2.2",
-  "pywebview>=5.0",
 ]
 
 [project.urls]
@@ -35,12 +35,11 @@ py-modules = [
   "remote_config",
   "weather_service",
   "scheduler_service",
-  "ui_webview",
+  "ui_tk",
+  "ui_theme",
+  "ui_panels",
+  "ui_preview",
 ]
-packages = ["resources"]
-
-[tool.setuptools.package-data]
-resources = ["*.html", "*.css", "*.js"]
 
 [project.scripts]
 blueiris-overlay-macros = "app:main"

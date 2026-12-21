@@ -1,4 +1,4 @@
-"""A bounded webview journal and a rotating file, both fed only sanitized text."""
+"""A bounded diagnostic journal and a rotating file, both fed only sanitized text."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from typing import Any, Iterator
 _LOGGERS = (
     "app",
     "app_controller",
-    "frontend",
     "http",
     "jsonio",
     "logging_setup",
@@ -24,7 +23,7 @@ _LOGGERS = (
     "remote_config",
     "scheduler",
     "scheduler_service",
-    "ui_webview",
+    "ui_tk",
     "weather_service",
 )
 _LIMIT = 400

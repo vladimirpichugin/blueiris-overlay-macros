@@ -4,6 +4,14 @@ import unittest
 from models import DEFAULT_API_URL, DEFAULT_TEXT, AppConfig, AppSettings, ProviderConfig, RemoteSettings
 
 
+# This fixture reproduces the default template saved by early releases.
+LEGACY_TEMPLATE = (
+    "{condition}, {temp}°C ("
+    "\u043e\u0449\u0443\u0449\u0430\u0435\u0442\u0441\u044f"
+    " {feels_like}°C)"
+)
+
+
 def ready_config():
     config = AppConfig.default_local()
     config.latitude = 55.75
@@ -23,10 +31,10 @@ class AppConfigTests(unittest.TestCase):
 
     def test_legacy_defaults_load_in_english_without_mutating_input(self):
         payload = ready_config().to_dict()
-        payload["text"] = "{condition}, {temp}°C (ощущается {feels_like}°C)"
+        payload["text"] = LEGACY_TEMPLATE
         provider = payload["providers"]["openweathermap"]
         provider["api_url"] = DEFAULT_API_URL.replace("lang=en", "lang=ru")
-        provider["weather_statuses"] = {"clear sky": "ciel dégagé"}
+        provider["weather_statuses"] = {"clear sky": "Clear skies"}
         original = copy.deepcopy(payload)
 
         loaded = AppConfig.from_dict(payload)
@@ -40,7 +48,7 @@ class AppConfigTests(unittest.TestCase):
 
     def test_migration_preserves_custom_templates_and_endpoints(self):
         payload = ready_config().to_dict()
-        payload["text"] = "Погода: {condition}, {temp}°C (ощущается {feels_like}°C)"
+        payload["text"] = "Weather: " + LEGACY_TEMPLATE
         legacy_url = DEFAULT_API_URL.replace("lang=en", "lang=ru")
         urls = (
             "https://example.test/weather?lang=ru&lat={lat}&lon={lon}&key={api_key}",
@@ -158,7 +166,7 @@ class RemoteSettingsTests(unittest.TestCase):
 
     def test_rejects_header_injection_and_bad_json_types(self):
         for value in ({"enabled": "true"}, {"url": []}, {"url": "file:///config"},
-                      {"auth_header": "token\r\nOther: injected"}, {"auth_header": "\u4ee4\u724c"},
+                      {"auth_header": "token\r\nOther: injected"}, {"auth_header": "token-\u2603"},
                       {"auth_header": " token"}):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 RemoteSettings.from_dict(value)

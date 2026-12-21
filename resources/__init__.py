@@ -1,1 +1,0 @@
-"""Bundled web interface assets."""

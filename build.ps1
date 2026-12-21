@@ -26,11 +26,13 @@ VSVersionInfo(
 "@ | Set-Content -LiteralPath 'build\version.txt' -Encoding UTF8
 
     $versionFile = Join-Path $PSScriptRoot "build\version.txt"
-    $resources = Join-Path $PSScriptRoot "resources"
+    & $Python -c "from ui_preview import camera_mark; camera_mark(160).save('build/overlay.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128)])"
+    if ($LASTEXITCODE) { throw "Cannot create the application icon" }
+    $icon = Join-Path $PSScriptRoot "build\overlay.ico"
+    $manifest = Join-Path $PSScriptRoot "blueiris.manifest"
     & $Python -m PyInstaller --noconfirm --onefile --windowed --noupx --name BlueIrisOverlayMacros `
         --version-file $versionFile --specpath build --workpath build\work --distpath build\release `
-        --add-data "$resources\index.html;resources" --add-data "$resources\app.css;resources" `
-        --add-data "$resources\app.js;resources" app.py
+        --icon $icon --manifest $manifest app.py
     if ($LASTEXITCODE) { throw "PyInstaller failed" }
 
     $exe = Get-Item -LiteralPath "build\release\BlueIrisOverlayMacros.exe"

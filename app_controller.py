@@ -1,4 +1,4 @@
-"""Application lifecycle and UI actions, independent of the webview runtime."""
+"""Application lifecycle and UI actions, independent of the desktop interface."""
 
 from __future__ import annotations
 
@@ -387,7 +387,7 @@ class AppController:
                 "last_updated": self._state.last_updated,
                 "paths": {
                     name: str(getattr(self.paths, name))
-                    for name in ("app_dir", "config_file", "settings_file", "weather_file", "logs_dir", "resources_dir")
+                    for name in ("app_dir", "config_file", "settings_file", "weather_file", "logs_dir")
                 },
                 "config": deepcopy(self._cfg.to_dict()),
                 "remote": self._remote_settings.to_dict(),

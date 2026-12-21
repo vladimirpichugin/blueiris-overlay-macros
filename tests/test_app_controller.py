@@ -24,12 +24,7 @@ class ControllerTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
-        self.paths = AppPaths(
-            app_dir=root, bundle_dir=root, base_dir=root,
-            config_file=root / "config.json", settings_file=root / "settings.json",
-            weather_file=root / "weather.txt", logs_dir=root / "logs",
-            resources_dir=root / "resources",
-        )
+        self.paths = AppPaths.from_directory(root)
         self.http = Mock()
         self.http.get_json.return_value = deepcopy(FORECAST)
         self.scheduler = Mock()
