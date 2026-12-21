@@ -1,0 +1,5 @@
+{
+  "gate": {"state": "Closed"},
+  "weather": {"temp_c": 18.5},
+  "ups": {"charge": 97, "runtime_min": 43}
+}

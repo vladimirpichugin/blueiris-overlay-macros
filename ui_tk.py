@@ -16,6 +16,7 @@ import ui_theme as theme
 from app_info import APP_INFO, __version__
 from ui_panels import Diagnostics, Settings
 from ui_preview import Preview, camera_mark
+from ui_sensors import Sensors
 
 APP = "BlueIris Overlay Macros"
 log = logging.getLogger(__name__)
@@ -129,10 +130,12 @@ class Window:
         self.body.columnconfigure(0, weight=1)
         self.body.rowconfigure(0, weight=1)
         self.overview = Overview(self.body, self)
+        self.sensors = Sensors(self.body)
         self.settings = Settings(self.body, self)
         self.diagnostics = Diagnostics(self.body, self)
         self.pages = {
             "Overview": self.overview,
+            "Sensors": self.sensors,
             "Settings": self.settings,
             "Diagnostics": self.diagnostics,
         }
@@ -185,7 +188,7 @@ class Window:
             rail, text="  BlueIris\n  Overlay Macros", compound="left", style="Brand.TLabel"
         )
         self.nav = {}
-        for page in ("Overview", "Settings", "Diagnostics"):
+        for page in ("Overview", "Sensors", "Settings", "Diagnostics"):
             self.nav[page] = ttk.Button(
                 rail, text=page, style="Nav.TButton", command=partial(self.show, page)
             )
@@ -230,27 +233,29 @@ class Window:
         self.body.configure(padding=(px(16), px(10)) if compact else (px(24), px(20)))
         self.about.configure(direction="below" if compact else "above")
         rail.columnconfigure(0, weight=1)
-        rail.rowconfigure(4, weight=0 if compact else 1)
+        rail.rowconfigure(5, weight=0 if compact else 1)
         if compact:
             rail.grid(row=0, column=0, columnspan=2, sticky="ew")
             rail.configure(width=0, padding=(px(12), px(6)))
             rail.grid_propagate(True)
+            self.brand.configure(text="")
             self.brand.grid(row=0, column=0, sticky="w", pady=0)
             for i, widget in enumerate((*self.nav.values(), self.about), 1):
                 widget.grid(row=0, column=i, sticky="ew", pady=0)
-                rail.columnconfigure(i, minsize=px((94, 88, 108, 76)[i - 1]))
+                rail.columnconfigure(i, minsize=px((94, 84, 88, 108, 76)[i - 1]))
             self.version.grid_remove()
         else:
-            for i in range(1, 5):
+            for i in range(1, 6):
                 rail.columnconfigure(i, minsize=0)
             rail.grid(row=1, column=0, columnspan=1, sticky="ns")
             rail.configure(width=px(212), padding=(px(14), px(24), px(14), px(20)))
             rail.grid_propagate(False)
+            self.brand.configure(text="  BlueIris\n  Overlay Macros")
             self.brand.grid(row=0, column=0, sticky="w", pady=(0, px(30)))
             for i, widget in enumerate(self.nav.values(), 1):
                 widget.grid(row=i, column=0, sticky="ew", pady=(0, px(5)))
-            self.about.grid(row=5, column=0, sticky="ew")
-            self.version.grid(row=6, column=0, sticky="w", padx=px(12), pady=(px(6), 0))
+            self.about.grid(row=6, column=0, sticky="ew")
+            self.version.grid(row=7, column=0, sticky="w", padx=px(12), pady=(px(6), 0))
 
     def show(self, page):
         if page == self.page or (self.busy and page == "Settings"):
@@ -289,9 +294,11 @@ class Window:
 
     def show_status(self):
         state = self.state
-        error = self.validation or self.operation_error or state["last_error"]
+        error = self.validation or self.operation_error
+        if self.page != "Sensors":
+            error = error or state["last_error"]
         status = self.progress or self.feedback
-        if not status:
+        if not status and self.page != "Sensors":
             if state["weather_updating"]:
                 status = "Getting the latest weather…"
             elif state["config_updating"]:
@@ -386,6 +393,7 @@ class Window:
         if self.closed:
             return
         self.closed = True
+        self.sensors.close()
         for job in (self.timer, self.feedback_job):
             if job:
                 self.root.after_cancel(job)

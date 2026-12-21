@@ -116,7 +116,7 @@ class Settings(ttk.Frame):
         self._field(page, "lat", "Latitude", 2)
         self._field(page, "lon", "Longitude", 2, column=1)
         ttk.Label(
-            page, style="Hint.TLabel", text="Use decimal degrees for the camera location."
+            page, style="Hint.TLabel", text="Enter coordinates in decimal degrees."
         ).grid(row=4, column=0, columnspan=2, sticky="w", pady=(0, 8))
         self._field(page, "interval", "Refresh every (minutes)", 5)
         self.save_local = ttk.Button(
@@ -134,7 +134,7 @@ class Settings(ttk.Frame):
         ttk.Label(
             page,
             style="Hint.TLabel",
-            text="Your administrator provides the server address and token.",
+            text="Ask your administrator for the address and token.",
         ).grid(row=0, column=0, sticky="w", pady=(0, 12))
         self._field(page, "url", "Server address", 1, span=2)
         self._field(page, "token", "Access token", 3, span=2, secret=True)

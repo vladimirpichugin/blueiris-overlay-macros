@@ -1,6 +1,6 @@
 """Public application information for the desktop window and package metadata."""
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 APP_INFO = {
     "version": __version__,
     "author": "Vladimir Pichugin",

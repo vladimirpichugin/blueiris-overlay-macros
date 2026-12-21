@@ -1,0 +1,8 @@
+{
+  "source": "readings.sample.json",
+  "max_age_seconds": 300,
+  "outputs": {
+    "entrance.txt": "Gate {gate.state} | Outside {weather.temp_c} C",
+    "power.txt": "UPS {ups.charge}% | {ups.runtime_min} min"
+  }
+}

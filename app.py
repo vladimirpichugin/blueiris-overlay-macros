@@ -3,27 +3,23 @@
 import logging
 import sys
 import threading
-import tkinter as tk
 from pathlib import Path
 from tempfile import TemporaryDirectory
-
-from app_controller import AppController
-from app_info import __version__
-from logging_setup import setup_logging
-from paths import AppPaths
-from ui_theme import enable_dpi_awareness
-from ui_tk import APP, Window, report_error
 
 log = logging.getLogger("app")
 
 
 def _thread_error(args):
+    from ui_tk import report_error
+
     if args.exc_type is not SystemExit:
         report_error(args.exc_type, args.exc_value, args.exc_traceback)
 
 
 def _check_window(window):
     """Check all pages using temporary files without starting the scheduler or making requests."""
+    from ui_tk import APP
+
     window.root.update_idletasks()
     if window.page != "Settings":
         raise RuntimeError("The first-run settings page did not open.")
@@ -35,6 +31,8 @@ def _check_window(window):
     preview.draw()
     if preview.photo is None:
         raise RuntimeError("The weather preview did not load.")
+    window.show("Sensors")
+    window.sensors.check_demo()
     window.show("Diagnostics")
     window.root.update_idletasks()
     if (
@@ -45,6 +43,13 @@ def _check_window(window):
 
 
 def _run(paths, *, self_test=False):
+    import tkinter as tk
+
+    from app_controller import AppController
+    from app_info import __version__
+    from logging_setup import setup_logging
+    from ui_tk import APP, Window, report_error
+
     with setup_logging(paths.logs_dir, debug=self_test or "--debug" in sys.argv) as journal:
         previous = threading.excepthook
         threading.excepthook = _thread_error
@@ -82,6 +87,14 @@ def _run(paths, *, self_test=False):
 
 
 def main():
+    if sys.argv[1:2] == ["--sensors"]:
+        from sensor_macros import main as sensors_main
+
+        return sensors_main(sys.argv[2:])
+
+    from paths import AppPaths
+    from ui_theme import enable_dpi_awareness
+
     enable_dpi_awareness()
     if "--self-test" in sys.argv:
         with TemporaryDirectory() as temporary:
@@ -91,4 +104,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

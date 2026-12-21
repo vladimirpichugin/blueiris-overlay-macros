@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "blueiris-overlay-macros"
 dynamic = ["version"]
 authors = [{ name = "Vladimir Pichugin", email = "vladimir@pichug.in" }]
-description = "Windows app that turns OpenWeatherMap data into text overlays for Blue Iris cameras. Supports custom templates, scheduled updates, and remote configuration."
+description = "Write weather and sensor readings to Blue Iris camera overlays from OpenWeatherMap, local JSON files and HTTP sources."
 readme = "README.MD"
 requires-python = ">=3.10"
 dependencies = [
@@ -35,6 +35,8 @@ py-modules = [
   "remote_config",
   "weather_service",
   "scheduler_service",
+  "sensor_macros",
+  "ui_sensors",
   "ui_tk",
   "ui_theme",
   "ui_panels",

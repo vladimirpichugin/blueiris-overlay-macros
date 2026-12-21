@@ -11,6 +11,10 @@ logs/
 config.json
 settings.json
 weather.txt
+macros/
+*.json
+!examples/sensors/settings.sample.json
+!examples/sensors/readings.sample.json
 
 .idea/
 .qa/
