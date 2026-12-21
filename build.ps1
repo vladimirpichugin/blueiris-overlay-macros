@@ -30,7 +30,7 @@ VSVersionInfo(
     if ($LASTEXITCODE) { throw "Cannot create the application icon" }
     $icon = Join-Path $PSScriptRoot "build\overlay.ico"
     $manifest = Join-Path $PSScriptRoot "blueiris.manifest"
-    & $Python -m PyInstaller --noconfirm --onefile --windowed --noupx --name BlueIrisOverlayMacros `
+    & $Python -m PyInstaller --noconfirm --onefile --console --hide-console hide-early --noupx --name BlueIrisOverlayMacros `
         --version-file $versionFile --specpath build --workpath build\work --distpath build\release `
         --icon $icon --manifest $manifest app.py
     if ($LASTEXITCODE) { throw "PyInstaller failed" }
@@ -39,7 +39,35 @@ VSVersionInfo(
     if ($exe.VersionInfo.ProductVersion -ne $metadata.version) { throw "Wrong packaged version" }
     $test = Start-Process -FilePath $exe.FullName -ArgumentList "--self-test" -WindowStyle Hidden -PassThru -Wait
     if ($test.ExitCode -ne 0) { throw "Packaged self-test failed ($($test.ExitCode))" }
-    Compress-Archive -LiteralPath $exe.FullName -DestinationPath "build\release\BlueIrisOverlayMacros.zip" -Force
+    @'
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+exe = Path(sys.argv[1])
+result = subprocess.run(
+    [str(exe), "--sensors", "--demo"], cwd=exe.parent, capture_output=True,
+    check=True, timeout=90, creationflags=subprocess.CREATE_NO_WINDOW,
+)
+if json.loads(result.stdout)["preview"]["overview.txt"] != "Gate Closed | UPS 98%":
+    raise SystemExit("Packaged sensor demo failed.")
+files = {
+    exe.name: exe,
+    "README.MD": Path("README.MD"),
+    "docs/sensors.md": Path("docs/sensors.md"),
+    "examples/sensors/settings.sample.json": Path("examples/sensors/settings.sample.json"),
+    "examples/sensors/readings.sample.json": Path("examples/sensors/readings.sample.json"),
+}
+with zipfile.ZipFile(exe.with_suffix(".zip"), "w", compression=zipfile.ZIP_DEFLATED) as out:
+    for name, path in files.items():
+        out.write(path, name)
+with zipfile.ZipFile(exe.with_suffix(".zip")) as bundle:
+    if bundle.namelist() != list(files) or bundle.testzip() is not None:
+        raise SystemExit("ZIP validation failed.")
+'@ | & $Python -I -B - $exe.FullName
+    if ($LASTEXITCODE) { throw "Packaged sensor or archive check failed" }
     Copy-Item -LiteralPath $exe.FullName, "build\release\BlueIrisOverlayMacros.zip" -Destination "dist" -Force
     Get-Item -LiteralPath "dist\BlueIrisOverlayMacros.exe", "dist\BlueIrisOverlayMacros.zip" |
         Select-Object FullName, Length

@@ -1,25 +1,55 @@
 # BlueIris Overlay Macros
 
-BlueIris Overlay Macros is a Windows app that writes current weather conditions
-from OpenWeatherMap to a text file. Blue Iris reads the file and displays the
-weather on your camera feeds.
+BlueIris Overlay Macros writes weather and sensor readings to UTF-8 text files
+for Blue Iris camera overlays. Use OpenWeatherMap for weather and local JSON
+files or HTTP endpoints for sensors. Each can run independently.
 
 > Clear sky, 18°C (feels like 17°C)
 
-The app refreshes the file on a schedule while it is open. You can customize the
-text, preview the overlay, and manage settings locally or remotely. Blue Iris
-Tools is optional.
+> Gate Closed | UPS 98%
 
-## Get started
+Extract the Windows ZIP into a writable folder and open `BlueIrisOverlayMacros.exe`.
+The portable build includes Python and Tk. Weather setup opens on first launch.
+For sensors alone, select **Sensors** in the navigation bar.
 
-1. Extract the ZIP to a folder where you can save files. Open
-   `BlueIrisOverlayMacros.exe`. The Windows build includes Python and Tk.
-2. In **Settings**, select **OpenWeatherMap**. Enter your API key and the camera's
+## Sensor macros
+
+1. Select **Run demo** for temporary gate and battery readings. This demo
+   does not use a network connection or change your overlay files.
+2. Select **Browse** and choose a trusted sensor configuration. To try the
+   included files, use [settings.sample.json](examples/sensors/settings.sample.json)
+   and save a fresh copy of the readings file beside it. Readings older than
+   five minutes appear as `STALE` in this example.
+3. Select **Update once** to check the output. Confirm the destination.
+   The app replaces matching text files in the `macros` folder next to the
+   selected configuration. The results list shows each file's status.
+4. Link each text file to a numbered macro in Blue Iris and add that macro
+   to a camera overlay. Set an interval in seconds and select **Start polling**.
+
+Polling continues while other pages are open. **Stop polling** allows a running
+update to finish. Restart polling to load edited settings. The app does not
+save the selected path or resume sensor polling after a restart.
+
+Existing sensor configuration files work without conversion. Keep them separate
+from the weather files below. For unattended polling, use the command line.
+
+```powershell
+.\BlueIrisOverlayMacros.exe --sensors --demo
+.\BlueIrisOverlayMacros.exe --sensors --config "C:\CameraData\sensors\settings.json" --interval 30
+```
+
+From source, replace `.\BlueIrisOverlayMacros.exe` with `python app.py`. See the
+[sensor guide](docs/sensors.md) for examples with multiple sources, template
+fields, timestamps, HTTP authorization and migration steps.
+
+## Weather overlays
+
+1. In **Settings**, select **OpenWeatherMap**. Enter your API key and the camera's
    latitude and longitude in decimal degrees. Set the refresh interval in minutes.
    The default is 5 minutes.
-3. Select **Save and get weather**. Check the text in **Overview** and select
+2. Select **Save and get weather**. Check the text in **Overview** and select
    **Open overlay file** to see what the app wrote.
-4. In Blue Iris, use `weather.txt` as the text source for the camera overlay.
+3. In Blue Iris, use `weather.txt` as the text source for the camera overlay.
    The app saves the file next to the executable by default. To find the full
    path, open **Settings** and select **Advanced**.
 
@@ -27,18 +57,9 @@ The preview uses a built-in illustration. The app saves only the overlay text.
 If your administrator provides a server address and token, follow the
 [managed setup instructions](#managed-setup).
 
-## Everyday use
-
-- Check the overlay preview to see the text written for Blue Iris and when it was
-  last updated.
-- Select **Refresh weather** to update the overlay immediately.
-- Select **Open overlay file** to inspect the saved text.
-- Open Settings to change your location, API key, or update interval.
-- Choose **Diagnostics** or **View log** beside an error to see what happened.
-
-You can keep using the app while it fetches updates. If an update fails, the last
-successful overlay stays in place and the app explains the problem. Full file
-locations and configuration details are available under Advanced in Settings.
+Weather refreshes while the app is open. Select **Refresh weather** for an
+immediate update. If it fails, the last weather text stays in place. Check
+**Diagnostics** for details.
 
 ## Managed setup
 
@@ -51,7 +72,7 @@ is unavailable, it continues using the last valid saved configuration. Saving
 OpenWeatherMap settings switches back to local setup and restores the official
 OpenWeatherMap address. Local edits keep any custom address you set yourself.
 
-## Advanced configuration
+## Weather configuration
 
 Most users can configure the app in Settings. The files below are useful when you
 want to change the overlay format, choose a different output file, or manage
@@ -109,8 +130,8 @@ In this sample `config.json`, replace `YOUR_API_KEY` and the coordinates with yo
       "weather_statuses": {}
     }
   },
-  "latitude": 52.3676,
-  "longitude": 4.9041,
+  "latitude": 0,
+  "longitude": 0,
   "text": "{condition}, {temp}°C (feels like {feels_like}°C)",
   "version": "local",
   "update_interval": 5
@@ -166,7 +187,7 @@ python -m venv .venv
 
 Run the tests and the startup check from the same folder. The startup check uses
 temporary files and opens the Tk interface invisibly. It checks the settings,
-overlay preview, and diagnostics without contacting a weather provider.
+overlay preview, sensor demo and diagnostics without contacting any provider.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
